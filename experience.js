@@ -263,8 +263,22 @@
     visit();
     try { localStorage.setItem('df_last_play_date', key(DFDailyDate.pageDate)); } catch (_) {}
   }
+  var counted = new Set();
+  function countActivity(event) {
+    if (!analyticsSite || counted.has(event) || typeof window.fetch !== 'function') return;
+    counted.add(event);
+    window.fetch('/api/daily-counts', {
+      method: 'POST',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      keepalive: true,
+      body: game + ':' + event
+    }).catch(function () {});
+  }
+  countActivity('page_view');
   function start() {
     if (game === 'home' || completed(game) || practice) return;
+    countActivity('game_start');
     notePlay(); once('game_start');
   }
   window.addEventListener('df:start', start);
@@ -290,7 +304,7 @@
       if (/^(\/?)(play|scramble|trivia)\.html/.test(href)) track('game_select', { destination_game: /scramble/.test(href) ? 'scramble' : /trivia/.test(href) ? 'trivia' : 'word', placement: link.closest('#df-next') ? 'post_game' : 'page' });
     }
   }, true);
-  window.addEventListener('df:complete', function (e) { if (!practice) { notePlay(); once('game_complete', { outcome: e.detail && e.detail.won ? 'won' : 'lost' }); renderNext(); } });
+  window.addEventListener('df:complete', function (e) { if (!practice) { countActivity('game_complete'); notePlay(); once('game_complete', { outcome: e.detail && e.detail.won ? 'won' : 'lost' }); renderNext(); } });
   window.addEventListener('df:share', function (e) { track('share_intent', { method: e.detail && e.detail.method || 'unknown' }); });
   window.addEventListener('pageshow', function () { visit(); updateHome(); renderNext(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { visit(); updateHome(); renderNext(); } });

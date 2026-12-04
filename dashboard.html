@@ -153,10 +153,10 @@
     });
   }
   document.getElementById('signIn').addEventListener('click',function(){
-    auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()).catch(function(){gateText.textContent='Google sign-in did not complete. Please try again.';});
+    auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(){gateText.textContent='Google sign-in did not complete. Please try again.';});
   });
   document.getElementById('switchAccount').addEventListener('click',function(){
-    auth.signOut().then(function(){return auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());}).catch(function(){gateText.textContent='Could not switch accounts. Reload this page and try again.';});
+    auth.signOut().then(function(){return auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}).catch(function(){gateText.textContent='Could not switch accounts. Reload this page and try again.';});
   });
   document.getElementById('signOut').addEventListener('click',function(){auth.signOut();});
   try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();}

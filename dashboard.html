@@ -162,7 +162,7 @@
       ['Week change',comparisonValues(week,prevWeek,weekCoverage,prevWeekCoverage),coverageText(weekCoverage)+' vs '+coverageText(prevWeekCoverage),true],
       ['Lifetime recorded'+(firstRecorded?' · from '+firstRecorded:''),lifetime,coverageText(lifetimeCoverage),false]
     ];
-    summaryItems.forEach(function(item){var tr=document.createElement('tr');[item[0],item[1].views,item[1].starts,item[1].completes,item[2]].forEach(function(value,i){var td=document.createElement('td');td.textContent=i===0?value:(item[3]?String(value):(i===4?String(value):fmt(value)));if(i)td.className='num';tr.appendChild(td);});summaryRows.appendChild(tr);});
+    summaryItems.forEach(function(item){var tr=document.createElement('tr');[item[0],item[1].views,item[1].starts,item[1].completes,item[2]].forEach(function(value,i){var td=document.createElement('td');td.textContent=i===0?value:((item[3]||typeof value==='string'||i===4)?String(value):fmt(value));if(i)td.className='num';tr.appendChild(td);});summaryRows.appendChild(tr);});
     document.getElementById('todayViews').textContent=fmt(t.views);
     document.getElementById('todayStarts').textContent=fmt(t.starts);
     document.getElementById('todayCompletes').textContent=fmt(t.completes);

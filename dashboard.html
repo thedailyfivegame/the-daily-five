@@ -149,7 +149,7 @@
     if(unsubscribe)unsubscribe();
     var query=db.collection('daily_activity_counts').orderBy(firebase.firestore.FieldPath.documentId(),'desc').limit(14);
     unsubscribe=query.onSnapshot(render,function(error){
-      setStatus(error.code==='permission-denied'?'Access denied. Sign in with the owner Google account.':'Firestore error ('+(error.code||'unknown')+'): '+String(error.message||'').slice(0,2000),true);
+      setStatus(error.code==='permission-denied'?'Access denied. Sign in with the owner Google account.':'Could not load daily counts. Check your connection and reload.',true);
     });
   }
   document.getElementById('signIn').addEventListener('click',function(){

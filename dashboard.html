@@ -74,6 +74,8 @@
       <article class="card"><div class="card-label">Page views today</div><div class="value" id="todayViews">—</div></article>
       <article class="card"><div class="card-label">Game starts today</div><div class="value" id="todayStarts">—</div></article>
       <article class="card"><div class="card-label">Game completions today</div><div class="value" id="todayCompletes">—</div></article>
+      <article class="card"><div class="card-label">Unique browsers today · opted in</div><div class="value" id="todayUniqueBrowsers">—</div></article>
+      <article class="card"><div class="card-label">Returning browsers today · opted in</div><div class="value" id="todayReturningBrowsers">—</div></article>
     </div>
     <section class="section">
       <div class="section-head"><h2>Performance summary</h2><small>India Standard Time · all visitor activity</small></div>
@@ -85,8 +87,8 @@
     </section>
     <section class="section">
       <div class="section-head"><h2>Daily activity</h2><small>India Standard Time</small></div>
-      <div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th></tr></thead><tbody id="rows"><tr><td colspan="4">Waiting for counts…</td></tr></tbody></table></div>
-      <p class="note">Counts are event totals, not unique visitors. Reloads can add page views. Practice mode is excluded. Missing dates have no stored daily record and are not verified zero-traffic days; comparisons are marked incomplete when coverage is missing. Lifetime totals start at the first stored aggregate record and are not backfilled. GA4 remains opt-in and can report later.</p>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th><th class="num">Unique browsers*</th><th class="num">Returning browsers*</th></tr></thead><tbody id="rows"><tr><td colspan="6">Waiting for counts…</td></tr></tbody></table></div>
+      <p class="note">Page, start and completion counts are event totals; reloads can add page views. Missing dates have no stored daily record and are not verified zero-traffic days; comparisons are marked incomplete when coverage is missing. Lifetime totals start at the first stored aggregate record and are not backfilled. *Unique and returning browser counts include only browsers that opted into analytics. They are daily estimates, not people: clearing browser data or using another browser/device can reset or split the count. No browser ID is sent to the server.</p>
     </section>
     <nav class="links"><a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener">Open GA4 reports ↗</a><a href="/privacy.html">Privacy details</a></nav>
   </section>
@@ -166,6 +168,8 @@
     document.getElementById('todayViews').textContent=fmt(t.views);
     document.getElementById('todayStarts').textContent=fmt(t.starts);
     document.getElementById('todayCompletes').textContent=fmt(t.completes);
+    document.getElementById('todayUniqueBrowsers').textContent=fmt(today?n(today.data,'optin_unique_browsers'):0);
+    document.getElementById('todayReturningBrowsers').textContent=fmt(today?n(today.data,'optin_returning_browsers'):0);
     document.getElementById('todayLabel').textContent='Today · '+indiaDate()+' IST';
     var lastSeven=records.slice(0,7).reverse(),max=1;
     lastSeven.forEach(function(r){max=Math.max(max,totals(r.data).views);});
@@ -182,10 +186,10 @@
     rowsEl.replaceChildren();
     records.forEach(function(r){
       var total=totals(r.data),tr=document.createElement('tr');
-      [r.date,fmt(total.views),fmt(total.starts),fmt(total.completes)].forEach(function(value,i){var td=document.createElement('td');td.textContent=value;if(i)td.className='num';tr.appendChild(td);});
+      [r.date,fmt(total.views),fmt(total.starts),fmt(total.completes),fmt(n(r.data,'optin_unique_browsers')),fmt(n(r.data,'optin_returning_browsers'))].forEach(function(value,i){var td=document.createElement('td');td.textContent=value;if(i)td.className='num';tr.appendChild(td);});
       rowsEl.appendChild(tr);
     });
-    if(!records.length){var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No activity has been recorded yet.';tr.appendChild(td);rowsEl.appendChild(tr);}
+    if(!records.length){var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No activity has been recorded yet.';tr.appendChild(td);rowsEl.appendChild(tr);}
     setStatus('Live · '+new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}).format(new Date())+' IST',false);
   }
   function beginListening(){

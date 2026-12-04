@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#f4efe4">
+  <title>Activity dashboard — The Daily Five</title>
+  <style>
+    :root{color-scheme:light;--paper:#f4efe4;--paper2:#ede6d4;--ink:#1c1a16;--soft:#5f594d;--muted:#827967;--line:#d2c8b2;--green:#3f7a4f;--amber:#c89a2b;--red:#9e2b25}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{width:min(980px,100%);margin:auto;padding:20px 16px 48px}
+    header{border-bottom:3px solid var(--ink);padding:8px 0 16px;display:flex;align-items:end;justify-content:space-between;gap:16px}
+    .eyebrow{margin:0 0 4px;color:var(--green);font-size:11px;letter-spacing:.18em;font-weight:800;text-transform:uppercase}
+    h1{font:900 clamp(28px,7vw,42px)/1 Georgia,serif;margin:0}
+    .date{margin:7px 0 0;color:var(--soft);font-size:13px}
+    .top-link{font-size:13px;color:var(--soft);white-space:nowrap}
+    a{color:var(--green);font-weight:700}
+    button{border:0;border-radius:5px;background:var(--ink);color:var(--paper);padding:12px 16px;font:700 14px system-ui;cursor:pointer}
+    button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+    .status{margin:18px 0;padding:12px 14px;border:1px solid var(--line);background:var(--paper2);border-radius:6px;color:var(--soft)}
+    .status.error{border-color:#d6aaa2;color:var(--red)}
+    .gate{max-width:480px;margin:56px auto;text-align:center;padding:24px 18px;background:var(--paper2);border:1px solid var(--line);border-radius:8px}
+    .gate h2{font:700 23px Georgia,serif;margin:0 0 10px}
+    .gate p{color:var(--soft);margin:0 0 18px}
+    .hidden{display:none!important}
+    .userline{margin:16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--soft);font-size:13px}
+    .userline button{padding:8px 11px;font-size:12px}
+    .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:7px}
+    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+    .card{background:var(--paper2);border:1px solid var(--line);border-radius:7px;padding:16px}
+    .card-label{color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+    .value{font:900 34px/1.1 Georgia,serif;margin-top:8px}
+    .section{margin-top:28px}
+    .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+    h2{font:700 21px Georgia,serif;margin:0}
+    .section-head small{color:var(--muted)}
+    .chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:170px;padding:14px 10px 4px;border-bottom:1px solid var(--line);background:linear-gradient(var(--paper2),transparent);border-radius:7px 7px 0 0}
+    .bar-col{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:5px;min-width:0}
+    .bar-num{font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums}
+    .bar-track{height:110px;width:min(32px,72%);display:flex;align-items:end;background:rgba(63,122,79,.1);border-radius:4px 4px 0 0;overflow:hidden}
+    .bar{width:100%;min-height:2px;background:var(--green);border-radius:4px 4px 0 0}
+    .bar-date{font-size:10px;color:var(--muted);white-space:nowrap}
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:7px}
+    table{width:100%;border-collapse:collapse;min-width:540px;background:rgba(255,255,255,.22)}
+    th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);font-size:13px}
+    th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--paper2)}
+    td.num{text-align:right;font-variant-numeric:tabular-nums}
+    tr:last-child td{border-bottom:0}
+    .note{font-size:12px;color:var(--muted);margin:10px 0 0}
+    .links{display:flex;gap:16px;flex-wrap:wrap;margin-top:24px;font-size:13px}
+    @media(max-width:560px){main{padding:14px 12px 36px}.cards{gap:8px}.card{padding:12px 10px}.value{font-size:28px}.card-label{font-size:9px}.userline{align-items:flex-start}.chart{gap:4px;padding-left:4px;padding-right:4px}.bar-track{width:68%}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="eyebrow">The Daily Five</p><h1>Activity</h1><p class="date" id="todayLabel">Daily aggregate counts</p></div>
+    <a class="top-link" href="/">← Game</a>
+  </header>
+
+  <section id="gate" class="gate">
+    <h2 id="gateTitle">Private activity dashboard</h2>
+    <p id="gateText">Sign in with the owner Google account to view daily activity. This dashboard does not use Google Analytics consent or visitor IDs.</p>
+    <button id="signIn" type="button">Sign in with Google</button>
+    <button id="switchAccount" type="button" class="hidden">Switch Google account</button>
+  </section>
+
+  <section id="dashboard" class="hidden" aria-live="polite">
+    <div class="userline"><span id="liveStatus"><span class="live-dot"></span>Connecting to live counts…</span><span><span id="accountLabel"></span> <button id="signOut" type="button">Sign out</button></span></div>
+    <div id="status" class="status">Connecting to Firestore…</div>
+    <div class="cards">
+      <article class="card"><div class="card-label">Page views today</div><div class="value" id="todayViews">—</div></article>
+      <article class="card"><div class="card-label">Game starts today</div><div class="value" id="todayStarts">—</div></article>
+      <article class="card"><div class="card-label">Game completions today</div><div class="value" id="todayCompletes">—</div></article>
+    </div>
+    <section class="section">
+      <div class="section-head"><h2>Page views · last 7 recorded days</h2><small>Live updates</small></div>
+      <div id="chart" class="chart" aria-label="Daily page views bar chart"></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>Daily activity</h2><small>India Standard Time</small></div>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th></tr></thead><tbody id="rows"><tr><td colspan="4">Waiting for counts…</td></tr></tbody></table></div>
+      <p class="note">Counts are event totals, not unique visitors. Reloads can add page views. Practice mode is excluded. Firestore updates as events arrive; GA4 remains opt-in and can report later.</p>
+    </section>
+    <nav class="links"><a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener">Open GA4 reports ↗</a><a href="/privacy.html">Privacy details</a></nav>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  'use strict';
+  var ownerEmail='thedailyfive.game@gmail.com';
+  var firebaseConfig={apiKey:"AIzaSyAy0iARQPIZSeE4W_Qco7ctonY_758yvvU",authDomain:"thedailyfive-f7103.firebaseapp.com",projectId:"thedailyfive-f7103",storageBucket:"thedailyfive-f7103.appspot.com"};
+  var gate=document.getElementById('gate'),dashboard=document.getElementById('dashboard'),gateTitle=document.getElementById('gateTitle'),gateText=document.getElementById('gateText');
+  var statusEl=document.getElementById('status'),rowsEl=document.getElementById('rows'),chartEl=document.getElementById('chart');
+  var auth,db,unsubscribe=null;
+  function setStatus(text,isError){statusEl.textContent=text;statusEl.classList.toggle('error',!!isError);}
+  function indiaDate(){
+    var parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    var p={};parts.forEach(function(x){p[x.type]=x.value;});return p.year+'-'+p.month+'-'+p.day;
+  }
+  function n(data,key){var value=Number(data[key]||0);return Number.isFinite(value)?value:0;}
+  function totals(data){
+    return {
+      views:n(data,'home_page_view')+n(data,'word_page_view')+n(data,'scramble_page_view')+n(data,'trivia_page_view'),
+      starts:n(data,'word_game_start')+n(data,'scramble_game_start')+n(data,'trivia_game_start'),
+      completes:n(data,'word_game_complete')+n(data,'scramble_game_complete')+n(data,'trivia_game_complete')
+    };
+  }
+  function fmt(value){return Number(value||0).toLocaleString();}
+  function displayDate(value){
+    var d=new Date(value+'T12:00:00+05:30');
+    return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'}).format(d);
+  }
+  function render(snapshot){
+    var records=snapshot.docs.map(function(doc){return {date:doc.id,data:doc.data()};});
+    var today=records.find(function(r){return r.date===indiaDate();});
+    var t=totals(today?today.data:{});
+    document.getElementById('todayViews').textContent=fmt(t.views);
+    document.getElementById('todayStarts').textContent=fmt(t.starts);
+    document.getElementById('todayCompletes').textContent=fmt(t.completes);
+    document.getElementById('todayLabel').textContent='Today · '+indiaDate()+' IST';
+    var lastSeven=records.slice(0,7).reverse(),max=1;
+    lastSeven.forEach(function(r){max=Math.max(max,totals(r.data).views);});
+    chartEl.replaceChildren();
+    lastSeven.forEach(function(r){
+      var col=document.createElement('div');col.className='bar-col';
+      var total=totals(r.data).views;
+      var num=document.createElement('span');num.className='bar-num';num.textContent=fmt(total);
+      var track=document.createElement('div');track.className='bar-track';track.setAttribute('aria-label',fmt(total)+' page views on '+r.date);
+      var bar=document.createElement('div');bar.className='bar';bar.style.height=Math.max(2,Math.round(total/max*100))+'%';track.appendChild(bar);
+      var date=document.createElement('span');date.className='bar-date';date.textContent=displayDate(r.date);
+      col.append(num,track,date);chartEl.appendChild(col);
+    });
+    rowsEl.replaceChildren();
+    records.forEach(function(r){
+      var total=totals(r.data),tr=document.createElement('tr');
+      [r.date,fmt(total.views),fmt(total.starts),fmt(total.completes)].forEach(function(value,i){var td=document.createElement('td');td.textContent=value;if(i)td.className='num';tr.appendChild(td);});
+      rowsEl.appendChild(tr);
+    });
+    if(!records.length){var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No activity has been recorded yet.';tr.appendChild(td);rowsEl.appendChild(tr);}
+    setStatus('Live · '+new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}).format(new Date())+' IST',false);
+  }
+  function beginListening(){
+    if(unsubscribe)unsubscribe();
+    var query=db.collection('daily_activity_counts').orderBy(firebase.firestore.FieldPath.documentId(),'desc').limit(14);
+    unsubscribe=query.onSnapshot(render,function(error){
+      setStatus(error.code==='permission-denied'?'Access denied. Sign in with the owner Google account.':'Could not load daily counts. Check your connection and reload.',true);
+    });
+  }
+  document.getElementById('signIn').addEventListener('click',function(){
+    auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()).catch(function(){gateText.textContent='Google sign-in did not complete. Please try again.';});
+  });
+  document.getElementById('switchAccount').addEventListener('click',function(){
+    auth.signOut().then(function(){return auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());}).catch(function(){gateText.textContent='Could not switch accounts. Reload this page and try again.';});
+  });
+  document.getElementById('signOut').addEventListener('click',function(){auth.signOut();});
+  try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();}
+  catch(_){gateText.textContent='The dashboard could not initialize. Please reload the page.';return;}
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
+  auth.getRedirectResult().catch(function(){gateText.textContent='Google sign-in did not complete. Please try again.';});
+  auth.onAuthStateChanged(function(user){
+    if(unsubscribe){unsubscribe();unsubscribe=null;}
+    if(!user){dashboard.classList.add('hidden');gate.classList.remove('hidden');document.getElementById('switchAccount').classList.add('hidden');return;}
+    if(String(user.email||'').toLowerCase()!==ownerEmail||!user.emailVerified){
+      dashboard.classList.add('hidden');gate.classList.remove('hidden');gateTitle.textContent='This account cannot view the dashboard';gateText.textContent='Sign out, then choose the owner Google account: '+ownerEmail+'.';document.getElementById('signIn').classList.add('hidden');document.getElementById('switchAccount').classList.remove('hidden');return;
+    }
+    gate.classList.add('hidden');dashboard.classList.remove('hidden');document.getElementById('signIn').classList.remove('hidden');document.getElementById('switchAccount').classList.add('hidden');document.getElementById('accountLabel').textContent=user.email;beginListening();
+  });
+})();
+</script>
+</body>
+</html>

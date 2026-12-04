@@ -302,6 +302,22 @@
     }).catch(function () {});
   }
   countActivity('page_view');
+  function countAttributedPageView() {
+    if (!analyticsSite || typeof window.fetch !== 'function') return;
+    var params = new URLSearchParams(location.search);
+    var source = params.get('utm_source') || '';
+    var campaign = params.get('utm_campaign') || '';
+    var content = params.get('utm_content') || '';
+    if (!/^(instagram|youtube|pinterest|threads|reddit)$/.test(source) ||
+        !/^dailyfive_campaign\\d{2}_\\d{6}$/.test(campaign) ||
+        !/^[a-z0-9_]{1,32}$/.test(content)) return;
+    window.fetch('/api/daily-counts', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+      headers: { 'Content-Type': 'text/plain' },
+      body: 'attributed:' + source + ':' + campaign + ':' + content
+    }).catch(function () {});
+  }
+  countAttributedPageView();
   function start() {
     if (game === 'home' || completed(game) || practice) return;
     countActivity('game_start');

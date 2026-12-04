@@ -3,7 +3,7 @@ import { sign } from 'node:crypto';
 const project = 'thedailyfive-f7103';
 const tokenUrl = 'https://oauth2.googleapis.com/token';
 const allowedOrigins = new Set(['https://www.thedailyfive.net', 'https://thedailyfive.net']);
-const allowedEvents = /^(?:(?:word|scramble|trivia):(?:page_view|game_start|game_complete)|home:page_view)(?![\s\S])/;
+const allowedEvents = /^(?:(?:word|scramble|trivia):(?:page_view|game_start|game_complete)|home:page_view|visitor:(?:unique_browser|returning_browser))(?![\s\S])/;
 const database = `projects/${project}/databases/(default)`;
 const dateInIndia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
 let cachedToken;
@@ -54,13 +54,16 @@ async function handler(request) {
   const parts = Object.fromEntries(dateInIndia.formatToParts(new Date()).map(part => [part.type, part.value]));
   const date = `${parts.year}-${parts.month.padStart(2, '0')}-${parts.day.padStart(2, '0')}`;
   const [game, action] = event.split(':');
+  const field = game === 'visitor'
+    ? action === 'unique_browser' ? 'optin_unique_browsers' : 'optin_returning_browsers'
+    : `${game}_${action}`;
   try {
     const result = await fetch(`https://firestore.googleapis.com/v1/${database}/documents:commit`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ writes: [{ transform: {
         document: `${database}/documents/daily_activity_counts/${date}`,
-        fieldTransforms: [{ fieldPath: `${game}_${action}`, increment: { integerValue: '1' } }]
+        fieldTransforms: [{ fieldPath: field, increment: { integerValue: '1' } }]
       } }] }),
       signal: AbortSignal.timeout(4000)
     });

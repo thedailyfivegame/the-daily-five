@@ -4,7 +4,7 @@ const project = 'thedailyfive-f7103';
 const tokenUrl = 'https://oauth2.googleapis.com/token';
 const allowedOrigins = new Set(['https://www.thedailyfive.net', 'https://thedailyfive.net']);
 const allowedEvents = /^(?:(?:word|scramble|trivia):(?:page_view|game_start|game_complete)|home:page_view|visitor:(?:unique_browser|returning_browser))(?![\s\S])/;
-const allowedAttribution = /^attributed:(instagram|youtube|pinterest|threads|reddit):(dailyfive_campaign\\d{2}_\\d{6}):([a-z0-9_]{1,32})$/;
+const allowedAttribution = /^attributed:(instagram|youtube|pinterest|threads|reddit):(dailyfive_campaign\d{2}_\d{6}):([a-z0-9_]{1,32})$/;
 const database = `projects/${project}/databases/(default)`;
 const dateInIndia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
 let cachedToken;

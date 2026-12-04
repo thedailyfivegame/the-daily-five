@@ -82,6 +82,11 @@
       <div class="table-wrap"><table><thead><tr><th>Period</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th><th class="num">Recorded days</th></tr></thead><tbody id="summaryRows"><tr><td colspan="5">Loading summary…</td></tr></tbody></table></div>
     </section>
     <section class="section">
+      <div class="section-head"><h2>Tagged campaign links · last 30 days</h2><small>Landing-page loads · not unique visitors</small></div>
+      <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Campaign</th><th>Creative</th><th class="num">Page views</th></tr></thead><tbody id="attributionRows"><tr><td colspan="4">Loading tagged visits…</td></tr></tbody></table></div>
+      <p class="note">Counts come only from whitelisted UTM links. Reloads or repeat visits through the same tagged link can count again; untagged visits are not attributed.</p>
+    </section>
+    <section class="section">
       <div class="section-head"><h2>Page views · last 7 recorded days</h2><small>Live updates</small></div>
       <div id="chart" class="chart" aria-label="Daily page views bar chart"></div>
     </section>
@@ -165,6 +170,21 @@
       ['Lifetime recorded'+(firstRecorded?' · from '+firstRecorded:''),lifetime,coverageText(lifetimeCoverage),false]
     ];
     summaryItems.forEach(function(item){var tr=document.createElement('tr');[item[0],item[1].views,item[1].starts,item[1].completes,item[2]].forEach(function(value,i){var td=document.createElement('td');td.textContent=i===0?value:((item[3]||typeof value==='string'||i===4)?String(value):fmt(value));if(i)td.className='num';tr.appendChild(td);});summaryRows.appendChild(tr);});
+    var attributionRows=document.getElementById('attributionRows'),attributed={};
+    records.forEach(function(r){
+      if(r.date<shiftDate(todayKey,-29)||r.date>todayKey)return;
+      Object.keys(r.data).forEach(function(field){
+        var match=/^attributed_(instagram|youtube|pinterest|threads|reddit)_(dailyfive_campaign\d{2}_\d{6})_([a-z0-9_]{1,32})$/.exec(field);
+        if(match)attributed[match[1]+'|'+match[2]+'|'+match[3]]=(attributed[match[1]+'|'+match[2]+'|'+match[3]]||0)+n(r.data,field);
+      });
+    });
+    attributionRows.replaceChildren();
+    Object.keys(attributed).sort(function(a,b){return attributed[b]-attributed[a];}).forEach(function(key){
+      var parts=key.split('|'),tr=document.createElement('tr');
+      [parts[0].charAt(0).toUpperCase()+parts[0].slice(1),parts[1],parts[2].replace(/_/g,' '),fmt(attributed[key])].forEach(function(value,i){var td=document.createElement('td');td.textContent=value;if(i===3)td.className='num';tr.appendChild(td);});
+      attributionRows.appendChild(tr);
+    });
+    if(!Object.keys(attributed).length){var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No tagged campaign visits recorded yet.';tr.appendChild(td);attributionRows.appendChild(tr);}
     document.getElementById('todayViews').textContent=fmt(t.views);
     document.getElementById('todayStarts').textContent=fmt(t.starts);
     document.getElementById('todayCompletes').textContent=fmt(t.completes);

@@ -3,7 +3,8 @@ import { sign } from 'node:crypto';
 const project = 'thedailyfive-f7103';
 const tokenUrl = 'https://oauth2.googleapis.com/token';
 const allowedOrigins = new Set(['https://www.thedailyfive.net', 'https://thedailyfive.net']);
-const allowedEvents = /^(?:(?:word|scramble|trivia):(?:page_view|game_start|game_complete)|home:page_view)(?![\s\S])/;
+const allowedEvents = /^(?:(?:word|scramble|trivia):(?:page_view|game_start|game_complete)|home:page_view|visitor:(?:unique_browser|returning_browser))(?![\s\S])/;
+const allowedAttribution = /^attributed:(instagram|youtube|pinterest|threads|reddit):(dailyfive_campaign\d{2}_\d{6}):([a-z0-9_]{1,32})$/;
 const database = `projects/${project}/databases/(default)`;
 const dateInIndia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
 let cachedToken;
@@ -48,19 +49,25 @@ async function handler(request) {
   }
   if (!request.headers.get('content-type')?.startsWith('text/plain')) return new Response(null, { status: 415 });
   const event = await request.text();
-  if (!allowedEvents.test(event)) return new Response(null, { status: 400 });
+  const attribution = event.match(allowedAttribution);
+  if (!allowedEvents.test(event) && !attribution) return new Response(null, { status: 400 });
   if (!process.env.DAILY_COUNTS_FIRESTORE_CREDENTIALS) return new Response(null, { status: 503 });
 
   const parts = Object.fromEntries(dateInIndia.formatToParts(new Date()).map(part => [part.type, part.value]));
   const date = `${parts.year}-${parts.month.padStart(2, '0')}-${parts.day.padStart(2, '0')}`;
   const [game, action] = event.split(':');
+  const field = attribution
+    ? 'attributed_' + attribution[1] + '_' + attribution[2] + '_' + attribution[3]
+    : game === 'visitor'
+      ? action === 'unique_browser' ? 'optin_unique_browsers' : 'optin_returning_browsers'
+      : `${game}_${action}`;
   try {
     const result = await fetch(`https://firestore.googleapis.com/v1/${database}/documents:commit`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ writes: [{ transform: {
         document: `${database}/documents/daily_activity_counts/${date}`,
-        fieldTransforms: [{ fieldPath: `${game}_${action}`, increment: { integerValue: '1' } }]
+        fieldTransforms: [{ fieldPath: field, increment: { integerValue: '1' } }]
       } }] }),
       signal: AbortSignal.timeout(4000)
     });

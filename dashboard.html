@@ -76,6 +76,10 @@
       <article class="card"><div class="card-label">Game completions today</div><div class="value" id="todayCompletes">—</div></article>
     </div>
     <section class="section">
+      <div class="section-head"><h2>Performance summary</h2><small>India Standard Time · all visitor activity</small></div>
+      <div class="table-wrap"><table><thead><tr><th>Period</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th></tr></thead><tbody id="summaryRows"><tr><td colspan="4">Loading summary…</td></tr></tbody></table></div>
+    </section>
+    <section class="section">
       <div class="section-head"><h2>Page views · last 7 recorded days</h2><small>Live updates</small></div>
       <div id="chart" class="chart" aria-label="Daily page views bar chart"></div>
     </section>
@@ -112,14 +116,40 @@
     };
   }
   function fmt(value){return Number(value||0).toLocaleString();}
+  function shiftDate(value,days){var d=new Date(value+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+  function totalsBetween(records,start,end){return records.reduce(function(sum,r){if(r.date<start||r.date>end)return sum;var t=totals(r.data);sum.views+=t.views;sum.starts+=t.starts;sum.completes+=t.completes;return sum;},{views:0,starts:0,completes:0});}
+  function changeText(current,previous){var delta=current-previous;if(previous===0)return delta===0?'0 (0%)':'+'+fmt(delta)+' (new)';var pct=delta/previous*100;return (delta>0?'+':'')+fmt(delta)+' ('+(pct>0?'+':'')+pct.toFixed(1)+'%)';}
   function displayDate(value){
     var d=new Date(value+'T12:00:00+05:30');
     return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'}).format(d);
   }
   function render(snapshot){
-    var records=snapshot.docs.map(function(doc){return {date:doc.id,data:doc.data()};});
+    var records=snapshot.docs.map(function(doc){return {date:doc.id,data:doc.data()};}).sort(function(a,b){return b.date.localeCompare(a.date);});
     var today=records.find(function(r){return r.date===indiaDate();});
     var t=totals(today?today.data:{});
+    var todayDate=new Date(todayKey+'T00:00:00Z');
+    var y=todayDate.getUTCFullYear(),month=todayDate.getUTCMonth(),day=todayDate.getUTCDate();
+    var monthStart=todayKey.slice(0,7)+'-01';
+    var prevMonthStartDate=new Date(Date.UTC(y,month-1,1));
+    var prevMonthStart=prevMonthStartDate.toISOString().slice(0,10);
+    var prevMonthDays=new Date(Date.UTC(y,month,0)).getUTCDate();
+    var prevMonthEnd=prevMonthStart.slice(0,8)+String(Math.min(day,prevMonthDays)).padStart(2,'0');
+    var weekOffset=(todayDate.getUTCDay()+6)%7;
+    var weekStart=shiftDate(todayKey,-weekOffset),prevWeekStart=shiftDate(weekStart,-7),prevWeekEnd=shiftDate(todayKey,-7);
+    var mtd=totalsBetween(records,monthStart,todayKey),prevMonth=totalsBetween(records,prevMonthStart,prevMonthEnd);
+    var week=totalsBetween(records,weekStart,todayKey),prevWeek=totalsBetween(records,prevWeekStart,prevWeekEnd);
+    var lifetime=records.reduce(function(sum,r){var x=totals(r.data);sum.views+=x.views;sum.starts+=x.starts;sum.completes+=x.completes;return sum;},{views:0,starts:0,completes:0});
+    var summaryRows=document.getElementById('summaryRows');summaryRows.replaceChildren();
+    var summaryItems=[
+      ['Month to date · '+monthStart+' to '+todayKey,mtd,false],
+      ['Previous month, same days · '+prevMonthStart+' to '+prevMonthEnd,prevMonth,false],
+      ['Month change',{views:changeText(mtd.views,prevMonth.views),starts:changeText(mtd.starts,prevMonth.starts),completes:changeText(mtd.completes,prevMonth.completes)},true],
+      ['Week to date · '+weekStart+' to '+todayKey,week,false],
+      ['Previous week, same days · '+prevWeekStart+' to '+prevWeekEnd,prevWeek,false],
+      ['Week change',{views:changeText(week.views,prevWeek.views),starts:changeText(week.starts,prevWeek.starts),completes:changeText(week.completes,prevWeek.completes)},true],
+      ['Lifetime',lifetime,false]
+    ];
+    summaryItems.forEach(function(item){var tr=document.createElement('tr');[item[0],item[1].views,item[1].starts,item[1].completes].forEach(function(value,i){var td=document.createElement('td');td.textContent=i===0?value:(item[2]?String(value):fmt(value));if(i)td.className='num';tr.appendChild(td);});summaryRows.appendChild(tr);});
     document.getElementById('todayViews').textContent=fmt(t.views);
     document.getElementById('todayStarts').textContent=fmt(t.starts);
     document.getElementById('todayCompletes').textContent=fmt(t.completes);
@@ -147,7 +177,7 @@
   }
   function beginListening(){
     if(unsubscribe)unsubscribe();
-    var query=db.collection('daily_activity_counts').orderBy(firebase.firestore.FieldPath.documentId(),'desc').limit(14);
+    var query=db.collection('daily_activity_counts').orderBy(firebase.firestore.FieldPath.documentId(),'desc');
     unsubscribe=query.onSnapshot(render,function(error){
       setStatus(error.code==='permission-denied'?'Access denied. Sign in with the owner Google account.':'Could not load daily counts. Check your connection and reload.',true);
     });

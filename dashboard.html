@@ -77,7 +77,7 @@
     </div>
     <section class="section">
       <div class="section-head"><h2>Performance summary</h2><small>India Standard Time · all visitor activity</small></div>
-      <div class="table-wrap"><table><thead><tr><th>Period</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th></tr></thead><tbody id="summaryRows"><tr><td colspan="4">Loading summary…</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Period</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th><th class="num">Recorded days</th></tr></thead><tbody id="summaryRows"><tr><td colspan="5">Loading summary…</td></tr></tbody></table></div>
     </section>
     <section class="section">
       <div class="section-head"><h2>Page views · last 7 recorded days</h2><small>Live updates</small></div>
@@ -86,7 +86,7 @@
     <section class="section">
       <div class="section-head"><h2>Daily activity</h2><small>India Standard Time</small></div>
       <div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th></tr></thead><tbody id="rows"><tr><td colspan="4">Waiting for counts…</td></tr></tbody></table></div>
-      <p class="note">Counts are event totals, not unique visitors. Reloads can add page views. Practice mode is excluded. Firestore updates as events arrive; GA4 remains opt-in and can report later.</p>
+      <p class="note">Counts are event totals, not unique visitors. Reloads can add page views. Practice mode is excluded. Missing dates have no stored daily record and are not verified zero-traffic days; comparisons are marked incomplete when coverage is missing. Lifetime totals start at the first stored aggregate record and are not backfilled. GA4 remains opt-in and can report later.</p>
     </section>
     <nav class="links"><a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener">Open GA4 reports ↗</a><a href="/privacy.html">Privacy details</a></nav>
   </section>
@@ -118,6 +118,8 @@
   function fmt(value){return Number(value||0).toLocaleString();}
   function shiftDate(value,days){var d=new Date(value+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
   function totalsBetween(records,start,end){return records.reduce(function(sum,r){if(r.date<start||r.date>end)return sum;var t=totals(r.data);sum.views+=t.views;sum.starts+=t.starts;sum.completes+=t.completes;return sum;},{views:0,starts:0,completes:0});}
+  function dayCount(start,end){return Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000)+1;}
+  function rangeCoverage(records,start,end){var expected=dayCount(start,end),found=records.filter(function(r){return r.date>=start&&r.date<=end;}).length;return {found:found,expected:expected};}
   function changeText(current,previous){var delta=current-previous;if(previous===0)return delta===0?'0 (0%)':'+'+fmt(delta)+' (new)';var pct=delta/previous*100;return (delta>0?'+':'')+fmt(delta)+' ('+(pct>0?'+':'')+pct.toFixed(1)+'%)';}
   function displayDate(value){
     var d=new Date(value+'T12:00:00+05:30');
@@ -139,17 +141,28 @@
     var mtd=totalsBetween(records,monthStart,todayKey),prevMonth=totalsBetween(records,prevMonthStart,prevMonthEnd);
     var week=totalsBetween(records,weekStart,todayKey),prevWeek=totalsBetween(records,prevWeekStart,prevWeekEnd);
     var lifetime=records.reduce(function(sum,r){var x=totals(r.data);sum.views+=x.views;sum.starts+=x.starts;sum.completes+=x.completes;return sum;},{views:0,starts:0,completes:0});
+    var monthCoverage=rangeCoverage(records,monthStart,todayKey),prevMonthCoverage=rangeCoverage(records,prevMonthStart,prevMonthEnd);
+    var weekCoverage=rangeCoverage(records,weekStart,todayKey),prevWeekCoverage=rangeCoverage(records,prevWeekStart,prevWeekEnd);
+    function coverageText(c){return c.found+'/'+c.expected;}
+    function periodValues(values,c){return c.found===0?{views:'—',starts:'—',completes:'—'}:values;}
+    function comparisonValues(current,previous,currentCoverage,previousCoverage){
+      if(currentCoverage.found!==currentCoverage.expected||previousCoverage.found!==previousCoverage.expected)
+        return {views:'Incomplete',starts:'Incomplete',completes:'Incomplete'};
+      return {views:changeText(current.views,previous.views),starts:changeText(current.starts,previous.starts),completes:changeText(current.completes,previous.completes)};
+    }
+    var firstRecorded=records.length?records[records.length-1].date:null;
+    var lifetimeCoverage=firstRecorded?rangeCoverage(records,firstRecorded,todayKey):{found:0,expected:0};
     var summaryRows=document.getElementById('summaryRows');summaryRows.replaceChildren();
     var summaryItems=[
-      ['Month to date · '+monthStart+' to '+todayKey,mtd,false],
-      ['Previous month, same days · '+prevMonthStart+' to '+prevMonthEnd,prevMonth,false],
-      ['Month change',{views:changeText(mtd.views,prevMonth.views),starts:changeText(mtd.starts,prevMonth.starts),completes:changeText(mtd.completes,prevMonth.completes)},true],
-      ['Week to date · '+weekStart+' to '+todayKey,week,false],
-      ['Previous week, same days · '+prevWeekStart+' to '+prevWeekEnd,prevWeek,false],
-      ['Week change',{views:changeText(week.views,prevWeek.views),starts:changeText(week.starts,prevWeek.starts),completes:changeText(week.completes,prevWeek.completes)},true],
-      ['Lifetime',lifetime,false]
+      ['Month to date · '+monthStart+' to '+todayKey,periodValues(mtd,monthCoverage),coverageText(monthCoverage),false],
+      ['Previous month, same days · '+prevMonthStart+' to '+prevMonthEnd,periodValues(prevMonth,prevMonthCoverage),coverageText(prevMonthCoverage),false],
+      ['Month change',comparisonValues(mtd,prevMonth,monthCoverage,prevMonthCoverage),coverageText(monthCoverage)+' vs '+coverageText(prevMonthCoverage),true],
+      ['Week to date · '+weekStart+' to '+todayKey,periodValues(week,weekCoverage),coverageText(weekCoverage),false],
+      ['Previous week, same days · '+prevWeekStart+' to '+prevWeekEnd,periodValues(prevWeek,prevWeekCoverage),coverageText(prevWeekCoverage),false],
+      ['Week change',comparisonValues(week,prevWeek,weekCoverage,prevWeekCoverage),coverageText(weekCoverage)+' vs '+coverageText(prevWeekCoverage),true],
+      ['Lifetime recorded'+(firstRecorded?' · from '+firstRecorded:''),lifetime,coverageText(lifetimeCoverage),false]
     ];
-    summaryItems.forEach(function(item){var tr=document.createElement('tr');[item[0],item[1].views,item[1].starts,item[1].completes].forEach(function(value,i){var td=document.createElement('td');td.textContent=i===0?value:(item[2]?String(value):fmt(value));if(i)td.className='num';tr.appendChild(td);});summaryRows.appendChild(tr);});
+    summaryItems.forEach(function(item){var tr=document.createElement('tr');[item[0],item[1].views,item[1].starts,item[1].completes,item[2]].forEach(function(value,i){var td=document.createElement('td');td.textContent=i===0?value:(item[3]?String(value):(i===4?String(value):fmt(value)));if(i)td.className='num';tr.appendChild(td);});summaryRows.appendChild(tr);});
     document.getElementById('todayViews').textContent=fmt(t.views);
     document.getElementById('todayStarts').textContent=fmt(t.starts);
     document.getElementById('todayCompletes').textContent=fmt(t.completes);

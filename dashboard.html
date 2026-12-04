@@ -94,7 +94,7 @@
 (function(){
   'use strict';
   var ownerEmail='thedailyfive.game@gmail.com';
-  var firebaseConfig={apiKey:"AIzaSyAy0iARQPIZSeE4W_Qco7ctonY_758yvvU",authDomain:"thedailyfive-f7103.firebaseapp.com",projectId:"thedailyfive-f7103",storageBucket:"thedailyfive-f7103.appspot.com"};
+  var firebaseConfig={apiKey:"AIzaSyAy0iARQPIZSeE4W_Qco7ctonY_758yvvU",authDomain:"www.thedailyfive.net",projectId:"thedailyfive-f7103",storageBucket:"thedailyfive-f7103.appspot.com"};
   var gate=document.getElementById('gate'),dashboard=document.getElementById('dashboard'),gateTitle=document.getElementById('gateTitle'),gateText=document.getElementById('gateText');
   var statusEl=document.getElementById('status'),rowsEl=document.getElementById('rows'),chartEl=document.getElementById('chart');
   var auth,db,unsubscribe=null;
@@ -153,10 +153,10 @@
     });
   }
   document.getElementById('signIn').addEventListener('click',function(){
-    auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(){gateText.textContent='Google sign-in did not complete. Please try again.';});
+    auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()).catch(function(){gateText.textContent='Google sign-in did not complete. Please try again.';});
   });
   document.getElementById('switchAccount').addEventListener('click',function(){
-    auth.signOut().then(function(){return auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}).catch(function(){gateText.textContent='Could not switch accounts. Reload this page and try again.';});
+    auth.signOut().then(function(){return auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());}).catch(function(){gateText.textContent='Could not switch accounts. Reload this page and try again.';});
   });
   document.getElementById('signOut').addEventListener('click',function(){auth.signOut();});
   try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();}

@@ -125,7 +125,7 @@
   }
   function render(snapshot){
     var records=snapshot.docs.map(function(doc){return {date:doc.id,data:doc.data()};}).sort(function(a,b){return b.date.localeCompare(a.date);});
-    var today=records.find(function(r){return r.date===indiaDate();});
+    var todayKey=indiaDate();var today=records.find(function(r){return r.date===todayKey;});
     var t=totals(today?today.data:{});
     var todayDate=new Date(todayKey+'T00:00:00Z');
     var y=todayDate.getUTCFullYear(),month=todayDate.getUTCMonth(),day=todayDate.getUTCDate();

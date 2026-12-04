@@ -309,7 +309,7 @@
     var campaign = params.get('utm_campaign') || '';
     var content = params.get('utm_content') || '';
     if (!/^(instagram|youtube|pinterest|threads|reddit)$/.test(source) ||
-        !/^dailyfive_campaign\\d{2}_\\d{6}$/.test(campaign) ||
+        !/^dailyfive_campaign\d{2}_\d{6}$/.test(campaign) ||
         !/^[a-z0-9_]{1,32}$/.test(content)) return;
     window.fetch('/api/daily-counts', {
       method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,

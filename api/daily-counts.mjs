@@ -1,10 +1,12 @@
 import { sign } from 'node:crypto';
+import labels from '../funnel-labels.js';
 
 const project = 'thedailyfive-f7103';
 const tokenUrl = 'https://oauth2.googleapis.com/token';
 const allowedOrigins = new Set(['https://www.thedailyfive.net', 'https://thedailyfive.net']);
 const allowedEvents = /^(?:(?:word|scramble|trivia):(?:page_view|game_start|game_complete)|home:page_view|visitor:(?:unique_browser|returning_browser))(?![\s\S])/;
 const allowedAttribution = /^attributed:(instagram|youtube|pinterest|threads|reddit):(dailyfive_campaign\d{2}_\d{6}):([a-z0-9_]{1,32})$/;
+const funnelEvent = /^funnel:(home|word|scramble|trivia):(page_view|game_start|game_complete):([a-z0-9]+):([a-z0-9_]+):([a-z0-9_]+)(?![\s\S])/;
 const database = `projects/${project}/databases/(default)`;
 const dateInIndia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
 let cachedToken;
@@ -49,8 +51,18 @@ async function handler(request) {
   }
   if (!request.headers.get('content-type')?.startsWith('text/plain')) return new Response(null, { status: 415 });
   const event = await request.text();
-  const attribution = event.match(allowedAttribution);
-  if (!allowedEvents.test(event) && !attribution) return new Response(null, { status: 400 });
+  if (event.length > 140) return new Response(null, { status: 400 });
+  const funnel = event.match(funnelEvent);
+  const legacy = event.match(allowedAttribution);
+  const attribution = legacy && labels.allowed(...legacy.slice(1)) ? legacy : null;
+  if (funnel) {
+    const [, page, action, source, campaign, creative] = funnel;
+    if ((page === 'home' && action !== 'page_view') || !labels.allowed(source, campaign, creative)) {
+      return new Response(null, { status: 400 });
+    }
+  } else if (!allowedEvents.test(event) && !attribution) {
+    return new Response(null, { status: 400 });
+  }
   if (!process.env.DAILY_COUNTS_FIRESTORE_CREDENTIALS) return new Response(null, { status: 503 });
 
   const parts = Object.fromEntries(dateInIndia.formatToParts(new Date()).map(part => [part.type, part.value]));
@@ -61,13 +73,16 @@ async function handler(request) {
     : game === 'visitor'
       ? action === 'unique_browser' ? 'optin_unique_browsers' : 'optin_returning_browsers'
       : `${game}_${action}`;
+  const fields = funnel
+    ? [`${funnel[1]}_${funnel[2]}`, `funnel.${funnel[1]}_${funnel[2]}.${funnel.slice(3).join('__')}`]
+    : [field];
   try {
     const result = await fetch(`https://firestore.googleapis.com/v1/${database}/documents:commit`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ writes: [{ transform: {
         document: `${database}/documents/daily_activity_counts/${date}`,
-        fieldTransforms: [{ fieldPath: field, increment: { integerValue: '1' } }]
+        fieldTransforms: fields.map(fieldPath => ({ fieldPath, increment: { integerValue: '1' } }))
       } }] }),
       signal: AbortSignal.timeout(4000)
     });

@@ -74,17 +74,26 @@
       <article class="card"><div class="card-label">Page views today</div><div class="value" id="todayViews">—</div></article>
       <article class="card"><div class="card-label">Game starts today</div><div class="value" id="todayStarts">—</div></article>
       <article class="card"><div class="card-label">Game completions today</div><div class="value" id="todayCompletes">—</div></article>
-      <article class="card"><div class="card-label">Unique browsers today · opted in</div><div class="value" id="todayUniqueBrowsers">—</div></article>
-      <article class="card"><div class="card-label">Returning browsers today · opted in</div><div class="value" id="todayReturningBrowsers">—</div></article>
+      <article class="card"><div class="card-label">Unique browser estimate today · opt-in</div><div class="value" id="todayUniqueBrowsers">—</div></article>
+      <article class="card"><div class="card-label">Returning browser estimate today · opt-in</div><div class="value" id="todayReturningBrowsers">—</div></article>
     </div>
     <section class="section">
       <div class="section-head"><h2>Performance summary</h2><small>India Standard Time · all visitor activity</small></div>
       <div class="table-wrap"><table><thead><tr><th>Period</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th><th class="num">Recorded days</th></tr></thead><tbody id="summaryRows"><tr><td colspan="5">Loading summary…</td></tr></tbody></table></div>
     </section>
     <section class="section">
-      <div class="section-head"><h2>Tagged campaign links · last 30 days</h2><small>Landing-page loads · not unique visitors</small></div>
-      <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Campaign</th><th>Creative</th><th class="num">Page views</th></tr></thead><tbody id="attributionRows"><tr><td colspan="4">Loading tagged visits…</td></tr></tbody></table></div>
-      <p class="note">Counts come only from whitelisted UTM links. Reloads or repeat visits through the same tagged link can count again; untagged visits are not attributed.</p>
+      <div class="section-head"><h2>Marketing funnel</h2><small>India Standard Time · aggregate events</small></div>
+      <p class="note"><label for="funnelPeriod">Reporting period</label> <select id="funnelPeriod"></select> <span id="funnelCoverage"></span></p>
+      <h3>Gameplay by game</h3>
+      <div class="table-wrap"><table><thead><tr><th>Game</th><th class="num">Page views</th><th class="num">Starts</th><th class="num">Completions</th><th class="num">Completions ÷ starts</th></tr></thead><tbody id="gameFunnelRows"></tbody></table></div>
+      <p class="note">These are aggregate event counts. The ratio compares events in the selected period. Starts and completions can fall on different days, and collection gaps can affect either count.</p>
+      <h3>Traffic source, campaign and creative</h3>
+      <p class="note" id="attributionCoverage"></p>
+      <div class="table-wrap"><table><thead><tr><th>Source</th><th>Campaign</th><th>Creative</th><th>Page or game</th><th class="num">Page views</th><th class="num">Starts</th><th class="num">Completions</th></tr></thead><tbody id="attributionRows"></tbody></table></div>
+      <p class="note">Source comes from an approved UTM label or a recognized referring site on the page where the event happened. Unknown/direct includes unrecognized or missing sources and internal navigation. Gameplay on a later page or visit cannot be linked back to the original campaign. Page views include reloads. Network or browser restrictions can leave events unrecorded. These totals measure website activity independently of GA4 and social platform impressions.</p>
+      <details><summary>Earlier tagged-link page views · last 30 days</summary>
+        <div class="table-wrap"><table><thead><tr><th>Source</th><th>Campaign</th><th>Creative</th><th class="num">Page views</th></tr></thead><tbody id="legacyAttributionRows"></tbody></table></div>
+      </details>
     </section>
     <section class="section">
       <div class="section-head"><h2>Page views · last 7 recorded days</h2><small>Live updates</small></div>
@@ -92,8 +101,8 @@
     </section>
     <section class="section">
       <div class="section-head"><h2>Daily activity</h2><small>India Standard Time</small></div>
-      <div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th><th class="num">Unique browsers*</th><th class="num">Returning browsers*</th></tr></thead><tbody id="rows"><tr><td colspan="6">Waiting for counts…</td></tr></tbody></table></div>
-      <p class="note">Page, start and completion counts are event totals; reloads can add page views. Missing dates have no stored daily record and are not verified zero-traffic days; comparisons are marked incomplete when coverage is missing. Lifetime totals start at the first stored aggregate record and are not backfilled. *Unique and returning browser counts include only browsers that opted into analytics. They are daily estimates, not people: clearing browser data or using another browser/device can reset or split the count. No browser ID is sent to the server.</p>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Page views</th><th class="num">Game starts</th><th class="num">Completions</th><th class="num">Unique browser estimates*</th><th class="num">Returning browser estimates*</th></tr></thead><tbody id="rows"><tr><td colspan="6">Waiting for counts…</td></tr></tbody></table></div>
+      <p class="note">Page, start and completion counts are event totals; reloads can add page views. Missing dates have no stored daily record and are not verified zero-traffic days; comparisons are marked incomplete when coverage is missing. Lifetime totals start at the first stored aggregate record and are not backfilled. *Unique and returning browser counts include only browsers that opted into analytics. Returning browsers are included in the unique estimate and had an earlier opted-in visit on a different IST day. Clearing browser storage or using another browser/device can reset or split the estimate. Daily estimates cannot be summed into a period unique total.</p>
     </section>
     <nav class="links"><a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener">Open GA4 reports ↗</a><a href="/privacy.html">Privacy details</a></nav>
   </section>
@@ -101,6 +110,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/funnel-labels.js?v=1"></script>
 <script>
 (function(){
   'use strict';
@@ -132,6 +142,67 @@
     var d=new Date(value+'T12:00:00+05:30');
     return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'}).format(d);
   }
+  var periodPicker=document.getElementById('funnelPeriod');
+  var funnelPeriods=[], funnelRecords=[];
+  var pages={home:'Homepage',word:'Word',scramble:'Scramble',trivia:'Trivia'};
+  var actions=['page_view','game_start','game_complete'];
+  function appendRow(parent,values,numericFrom){
+    var row=document.createElement('tr');
+    values.forEach(function(value,i){
+      var cell=document.createElement('td');cell.textContent=value;
+      if(i>=numericFrom)cell.className='num';
+      row.appendChild(cell);
+    });
+    parent.appendChild(row);
+  }
+  function renderFunnel(){
+    var period=funnelPeriods[Number(periodPicker.value)];
+    if(!period)return;
+    var records=funnelRecords.filter(function(r){return r.date>=period.start&&r.date<=period.end;});
+    var actual=rangeCoverage(records,period.start,period.end);
+    document.getElementById('funnelCoverage').textContent=actual.found+'/'+actual.expected+' days recorded'+
+      (actual.found===actual.expected?'':' · Some dates are missing.');
+    var gameplay=document.getElementById('gameFunnelRows'), attribution=document.getElementById('attributionRows');
+    gameplay.replaceChildren();attribution.replaceChildren();
+    var classified=[0,0,0], overall=[0,0,0], groups=new Map();
+    Object.entries(pages).forEach(function(entry){
+      var page=entry[0], title=entry[1], totals=[0,0,0];
+      actions.forEach(function(action,i){
+        var field=page+'_'+action;
+        records.forEach(function(r){
+          totals[i]+=n(r.data,field);
+          var buckets=r.data.funnel&&r.data.funnel[field];
+          Object.keys(buckets||{}).forEach(function(bucket){
+            var labels=bucket.split('__');
+            if(labels.length!==3||!window.DFFunnelLabels.allowed.apply(null,labels))return;
+            var value=n(buckets,bucket), id=page+'|'+bucket;
+            if(!groups.has(id))groups.set(id,{title:title,labels:labels,counts:[0,0,0]});
+            groups.get(id).counts[i]+=value;
+            classified[i]+=value;
+          });
+        });
+        overall[i]+=totals[i];
+      });
+      if(page!=='home'){
+        var ratio=totals[1]?(100*totals[2]/totals[1]).toFixed(1)+'%':'—';
+        appendRow(gameplay,[title].concat(totals.map(function(value){return records.length?fmt(value):'—';}),ratio),1);
+      }
+    });
+    var coverage=['page views','starts','completions'].map(function(label,i){
+      return fmt(classified[i])+' of '+fmt(overall[i])+' '+label;
+    });
+    document.getElementById('attributionCoverage').textContent='Source field recorded for '+coverage.join(', ')+
+      '. This includes Unknown/direct. Older or cached collectors may have recorded totals only.';
+    if(!groups.size)appendRow(attribution,['—','—','—','No source breakdown for this period','—','—','—'],4);
+    Array.from(groups.values()).sort(function(a,b){
+      return b.counts[0]-a.counts[0]||b.counts[1]-a.counts[1]||b.counts[2]-a.counts[2];
+    }).forEach(function(group){
+      var labels=group.labels;
+      appendRow(attribution,[labels[0]==='unknown'?'Unknown/direct':labels[0],labels[1],labels[2],group.title]
+        .concat(group.counts.map(fmt)),4);
+    });
+  }
+  periodPicker.addEventListener('change',renderFunnel);
   function render(snapshot){
     var records=snapshot.docs.map(function(doc){return {date:doc.id,data:doc.data()};}).sort(function(a,b){return b.date.localeCompare(a.date);});
     var todayKey=indiaDate();var today=records.find(function(r){return r.date===todayKey;});
@@ -170,12 +241,29 @@
       ['Lifetime recorded'+(firstRecorded?' · from '+firstRecorded:''),lifetime,coverageText(lifetimeCoverage),false]
     ];
     summaryItems.forEach(function(item){var tr=document.createElement('tr');[item[0],item[1].views,item[1].starts,item[1].completes,item[2]].forEach(function(value,i){var td=document.createElement('td');td.textContent=i===0?value:((item[3]||typeof value==='string'||i===4)?String(value):fmt(value));if(i)td.className='num';tr.appendChild(td);});summaryRows.appendChild(tr);});
-    var attributionRows=document.getElementById('attributionRows'),attributed={};
+    funnelRecords=records;
+    funnelPeriods=[
+      {label:'Week to date',start:weekStart,end:todayKey},
+      {label:'Previous week, same days',start:prevWeekStart,end:prevWeekEnd},
+      {label:'Month to date',start:monthStart,end:todayKey},
+      {label:'Previous month, same days',start:prevMonthStart,end:prevMonthEnd},
+      {label:'Lifetime recorded',start:firstRecorded||todayKey,end:todayKey}
+    ];
+    var selected=periodPicker.value||'0';
+    periodPicker.replaceChildren();
+    funnelPeriods.forEach(function(period,i){
+      var option=document.createElement('option');option.value=i;
+      option.textContent=period.label+' · '+period.start+' to '+period.end;
+      periodPicker.appendChild(option);
+    });
+    periodPicker.value=selected;
+    renderFunnel();
+    var attributionRows=document.getElementById('legacyAttributionRows'),attributed={};
     records.forEach(function(r){
       if(r.date<shiftDate(todayKey,-29)||r.date>todayKey)return;
       Object.keys(r.data).forEach(function(field){
         var match=/^attributed_(instagram|youtube|pinterest|threads|reddit)_(dailyfive_campaign\d{2}_\d{6})_([a-z0-9_]{1,32})$/.exec(field);
-        if(match)attributed[match[1]+'|'+match[2]+'|'+match[3]]=(attributed[match[1]+'|'+match[2]+'|'+match[3]]||0)+n(r.data,field);
+        if(match&&window.DFFunnelLabels.allowed.apply(null,match.slice(1)))attributed[match[1]+'|'+match[2]+'|'+match[3]]=(attributed[match[1]+'|'+match[2]+'|'+match[3]]||0)+n(r.data,field);
       });
     });
     attributionRows.replaceChildren();
@@ -188,8 +276,8 @@
     document.getElementById('todayViews').textContent=fmt(t.views);
     document.getElementById('todayStarts').textContent=fmt(t.starts);
     document.getElementById('todayCompletes').textContent=fmt(t.completes);
-    document.getElementById('todayUniqueBrowsers').textContent=fmt(today?n(today.data,'optin_unique_browsers'):0);
-    document.getElementById('todayReturningBrowsers').textContent=fmt(today?n(today.data,'optin_returning_browsers'):0);
+    document.getElementById('todayUniqueBrowsers').textContent=today?fmt(n(today.data,'optin_unique_browsers')+n(today.data,'optin_returning_browsers')):'—';
+    document.getElementById('todayReturningBrowsers').textContent=today?fmt(n(today.data,'optin_returning_browsers')):'—';
     document.getElementById('todayLabel').textContent='Today · '+indiaDate()+' IST';
     var lastSeven=records.slice(0,7).reverse(),max=1;
     lastSeven.forEach(function(r){max=Math.max(max,totals(r.data).views);});
@@ -206,7 +294,7 @@
     rowsEl.replaceChildren();
     records.forEach(function(r){
       var total=totals(r.data),tr=document.createElement('tr');
-      [r.date,fmt(total.views),fmt(total.starts),fmt(total.completes),fmt(n(r.data,'optin_unique_browsers')),fmt(n(r.data,'optin_returning_browsers'))].forEach(function(value,i){var td=document.createElement('td');td.textContent=value;if(i)td.className='num';tr.appendChild(td);});
+      [r.date,fmt(total.views),fmt(total.starts),fmt(total.completes),fmt(n(r.data,'optin_unique_browsers')+n(r.data,'optin_returning_browsers')),fmt(n(r.data,'optin_returning_browsers'))].forEach(function(value,i){var td=document.createElement('td');td.textContent=value;if(i)td.className='num';tr.appendChild(td);});
       rowsEl.appendChild(tr);
     });
     if(!records.length){var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No activity has been recorded yet.';tr.appendChild(td);rowsEl.appendChild(tr);}

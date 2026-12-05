@@ -14,6 +14,8 @@
   var analyticsChoiceKey = 'df_optional_analytics';
   var measurementId = 'G-RX9TN7SJVP';
   var disabledKey = 'ga-disable-' + measurementId;
+  var browserLastDateKey = 'df_optional_browser_last_date';
+  var browserCountedDateKey = 'df_optional_browser_counted_date';
   var analyticsTag;
   function analyticsEnabled() {
     return analyticsSite && window[disabledKey] === false && typeof window.gtag === 'function';
@@ -22,6 +24,7 @@
     window[disabledKey] = !enabled;
     if (!enabled) {
       window.gtag = undefined;
+      try { localStorage.removeItem(browserLastDateKey); localStorage.removeItem(browserCountedDateKey); } catch (_) {}
       ['_ga', '_ga_' + measurementId.slice(2)].forEach(function (name) {
         document.cookie = name + '=; Max-Age=0; Path=/';
         document.cookie = name + '=; Max-Age=0; Path=/; Domain=thedailyfive.net';
@@ -43,16 +46,39 @@
     }
     visit();
     trackStandaloneEntry();
+    recordBrowserEstimate();
+  }
+  function indiaDay() {
+    var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    var values = {}; parts.forEach(function (part) { values[part.type] = part.value; });
+    return values.year + '-' + values.month + '-' + values.day;
+  }
+  function recordBrowserEstimate() {
+    if (!analyticsEnabled()) return;
+    var today = indiaDay();
+    if (read(browserCountedDateKey) === today) return;
+    var previous = read(browserLastDateKey);
+    var type = previous && previous < today ? 'returning_browser' : 'unique_browser';
+    try { localStorage.setItem(browserCountedDateKey, today); localStorage.setItem(browserLastDateKey, today); }
+    catch (_) { return; }
+    window.fetch('/api/daily-counts', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+      headers: { 'Content-Type': 'text/plain' }, body: 'visitor:' + type
+    }).catch(function () {});
   }
   function mountAnalyticsChoice() {
     if (!analyticsSite) return;
     var button = document.createElement('button');
     button.type = 'button';
-    button.textContent = 'Optional analytics (Google Analytics)';
-    button.title = 'Share page visits and game activity to help improve The Daily Five';
+    button.textContent = 'Optional analytics (Google Analytics + browser estimates)';
+    button.title = 'If enabled, Google Analytics receives activity and this browser stores visit dates for daily unique and returning browser estimates. No browser ID is sent to the server.';
     var options = document.createElement('p');
     options.style.cssText = 'text-align:center;padding:12px 16px;margin:0;';
     options.appendChild(button);
+    var details = document.createElement('span');
+    details.textContent = 'When enabled, this browser saves visit dates so the dashboard can estimate daily unique and returning browsers. The server receives only aggregate counts.';
+    details.style.cssText = 'display:block;max-width:620px;margin:7px auto 0;font-size:12px;color:var(--ink-muted);';
+    options.appendChild(details);
     var policy = document.createElement('a');
     policy.href = '/privacy.html';
     policy.textContent = 'Privacy Policy';
@@ -263,8 +289,38 @@
     visit();
     try { localStorage.setItem('df_last_play_date', key(DFDailyDate.pageDate)); } catch (_) {}
   }
+  var counted = new Set();
+  function countActivity(event) {
+    if (!analyticsSite || counted.has(event) || typeof window.fetch !== 'function') return;
+    counted.add(event);
+    window.fetch('/api/daily-counts', {
+      method: 'POST',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      keepalive: true,
+      body: game + ':' + event
+    }).catch(function () {});
+  }
+  countActivity('page_view');
+  function countAttributedPageView() {
+    if (!analyticsSite || typeof window.fetch !== 'function') return;
+    var params = new URLSearchParams(location.search);
+    var source = params.get('utm_source') || '';
+    var campaign = params.get('utm_campaign') || '';
+    var content = params.get('utm_content') || '';
+    if (!/^(instagram|youtube|pinterest|threads|reddit)$/.test(source) ||
+        !/^dailyfive_campaign\d{2}_\d{6}$/.test(campaign) ||
+        !/^[a-z0-9_]{1,32}$/.test(content)) return;
+    window.fetch('/api/daily-counts', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+      headers: { 'Content-Type': 'text/plain' },
+      body: 'attributed:' + source + ':' + campaign + ':' + content
+    }).catch(function () {});
+  }
+  countAttributedPageView();
   function start() {
     if (game === 'home' || completed(game) || practice) return;
+    countActivity('game_start');
     notePlay(); once('game_start');
   }
   window.addEventListener('df:start', start);
@@ -290,7 +346,7 @@
       if (/^(\/?)(play|scramble|trivia)\.html/.test(href)) track('game_select', { destination_game: /scramble/.test(href) ? 'scramble' : /trivia/.test(href) ? 'trivia' : 'word', placement: link.closest('#df-next') ? 'post_game' : 'page' });
     }
   }, true);
-  window.addEventListener('df:complete', function (e) { if (!practice) { notePlay(); once('game_complete', { outcome: e.detail && e.detail.won ? 'won' : 'lost' }); renderNext(); } });
+  window.addEventListener('df:complete', function (e) { if (!practice) { countActivity('game_complete'); notePlay(); once('game_complete', { outcome: e.detail && e.detail.won ? 'won' : 'lost' }); renderNext(); } });
   window.addEventListener('df:share', function (e) { track('share_intent', { method: e.detail && e.detail.method || 'unknown' }); });
   window.addEventListener('pageshow', function () { visit(); updateHome(); renderNext(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { visit(); updateHome(); renderNext(); } });

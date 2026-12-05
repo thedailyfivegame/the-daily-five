@@ -10,6 +10,13 @@ const collector = code.slice(code.indexOf('  var counted = new Set();'), code.in
 const tagged = '?utm_source=youtube&utm_campaign=dailyfive_campaign03_202612&utm_content=dec03_seven_seconds';
 
 test('classifies only approved tags and recognized referrer hostnames', () => {
+  for (const source of ['instagram', 'youtube']) {
+    for (const creative of ['dec07_word_tulip', 'dec09_scramble_whisk', 'dec11_word_otter', 'dec12_trivia_mars']) {
+      const campaign = 'dailyfive_growth_batch01_202612';
+      const query = `?utm_source=${source}&utm_campaign=${campaign}&utm_content=${creative}`;
+      assert.equal(labels.classify(query, ''), `${source}:${campaign}:${creative}`);
+    }
+  }
   assert.equal(labels.classify(tagged + '&email=a@b.test', ''), 'youtube:dailyfive_campaign03_202612:dec03_seven_seconds');
   assert.equal(labels.classify(tagged.replace('dec03_seven_seconds', 'channel_profile'), ''), 'youtube:dailyfive_campaign03_202612:channel_profile');
   assert.equal(labels.classify('?utm_source=ig&utm_campaign=v5_playalong&utm_content=link_in_bio', ''), 'instagram:v5_playalong:link_in_bio');

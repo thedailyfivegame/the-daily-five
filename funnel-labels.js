@@ -15,6 +15,9 @@
       'dec08_green_tile', 'dec10_scramble_difficulty', 'dec13_three_game_challenge',
       'channel_profile'
     ],
+    dailyfive_growth_batch01_202612: [
+      'dec07_word_tulip', 'dec09_scramble_whisk', 'dec11_word_otter', 'dec12_trivia_mars'
+    ],
     v5_playalong: ['hook_three', 'link_in_bio']
   };
   const unknown = 'unknown:untagged:unspecified';

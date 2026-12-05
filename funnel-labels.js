@@ -12,7 +12,8 @@
   const campaigns = {
     dailyfive_campaign03_202612: [
       'dec01_three_guesses', 'dec03_seven_seconds', 'dec06_overthink_trivia',
-      'dec08_green_tile', 'dec10_scramble_difficulty', 'dec13_three_game_challenge'
+      'dec08_green_tile', 'dec10_scramble_difficulty', 'dec13_three_game_challenge',
+      'channel_profile'
     ],
     v5_playalong: ['hook_three', 'link_in_bio']
   };

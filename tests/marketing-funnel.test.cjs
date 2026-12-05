@@ -11,6 +11,7 @@ const tagged = '?utm_source=youtube&utm_campaign=dailyfive_campaign03_202612&utm
 
 test('classifies only approved tags and recognized referrer hostnames', () => {
   assert.equal(labels.classify(tagged + '&email=a@b.test', ''), 'youtube:dailyfive_campaign03_202612:dec03_seven_seconds');
+  assert.equal(labels.classify(tagged.replace('dec03_seven_seconds', 'channel_profile'), ''), 'youtube:dailyfive_campaign03_202612:channel_profile');
   assert.equal(labels.classify('?utm_source=ig&utm_campaign=v5_playalong&utm_content=link_in_bio', ''), 'instagram:v5_playalong:link_in_bio');
   assert.equal(labels.classify('?utm_source=yt&utm_campaign=v5_playalong&utm_content=private_data', ''), 'youtube:untagged:unspecified');
   assert.equal(labels.classify('', 'https://www.google.co.in/search?q=private'), 'google:untagged:unspecified');

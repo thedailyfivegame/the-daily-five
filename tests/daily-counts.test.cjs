@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { generateKeyPairSync } = require('node:crypto');
 const { test } = require('node:test');
 
-test('the counter accepts only known activity and increments a single aggregate field', async t => {
+test('the counter validates events and atomically increments total and allowed source', async t => {
   const { default: { fetch: handle } } = await import('../api/daily-counts.mjs');
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const original = process.env.DAILY_COUNTS_FIRESTORE_CREDENTIALS;
@@ -38,4 +38,17 @@ test('the counter accepts only known activity and increments a single aggregate 
   const { document, fieldTransforms } = writes[0].writes[0].transform;
   assert.match(document, /\/daily_activity_counts\/\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(fieldTransforms, [{ fieldPath: 'scramble_game_start', increment: { integerValue: '1' } }]);
+  const suffix = 'youtube:dailyfive_campaign03_202612:dec03_seven_seconds';
+  assert.equal((await handle(request('funnel:home:game_start:' + suffix))).status, 400);
+  assert.equal((await handle(request('funnel:word:game_complete:' + suffix + '\n'))).status, 400);
+  assert.equal((await handle(request('funnel:word:game_complete:youtube:v5_playalong:private_name'))).status, 400);
+  assert.equal((await handle(request('attributed:youtube:dailyfive_campaign03_202612:private_name'))).status, 400);
+  assert.equal((await handle(request('funnel:home:page_view:unknown:untagged:unspecified'))).status, 204);
+  assert.equal((await handle(request('funnel:word:game_complete:' + suffix))).status, 204);
+  assert.equal(writes.length, 3);
+  assert.deepEqual(writes[2].writes[0].transform.fieldTransforms.map(field => field.fieldPath), [
+    'word_game_complete',
+    'funnel.word_game_complete.youtube__dailyfive_campaign03_202612__dec03_seven_seconds'
+  ]);
+
 });

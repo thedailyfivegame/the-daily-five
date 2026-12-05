@@ -17,6 +17,7 @@
   var browserLastDateKey = 'df_optional_browser_last_date';
   var browserCountedDateKey = 'df_optional_browser_counted_date';
   var analyticsTag;
+  var browserEstimateSentDate;
   function analyticsEnabled() {
     return analyticsSite && window[disabledKey] === false && typeof window.gtag === 'function';
   }
@@ -56,15 +57,17 @@
   function recordBrowserEstimate() {
     if (!analyticsEnabled()) return;
     var today = indiaDay();
-    if (read(browserCountedDateKey) === today) return;
-    var previous = read(browserLastDateKey);
-    var type = previous && previous < today ? 'returning_browser' : 'unique_browser';
-    try { localStorage.setItem(browserCountedDateKey, today); localStorage.setItem(browserLastDateKey, today); }
-    catch (_) { return; }
-    window.fetch('/api/daily-counts', {
-      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
-      headers: { 'Content-Type': 'text/plain' }, body: 'visitor:' + type
-    }).catch(function () {});
+    withCountLock('browser:' + today, function () {
+      if (!analyticsEnabled() || browserEstimateSentDate === today || read(browserCountedDateKey) === today) return;
+      var previous = read(browserLastDateKey);
+      var type = previous && previous < today ? 'returning_browser' : 'unique_browser';
+      try {
+        localStorage.setItem(browserLastDateKey, today);
+        localStorage.setItem(browserCountedDateKey, today);
+      } catch (_) { return; }
+      browserEstimateSentDate = today;
+      postCount('visitor:' + type);
+    });
   }
   function mountAnalyticsChoice() {
     if (!analyticsSite) return;
@@ -290,34 +293,40 @@
     try { localStorage.setItem('df_last_play_date', key(DFDailyDate.pageDate)); } catch (_) {}
   }
   var counted = new Set();
-  function countActivity(event) {
-    if (!analyticsSite || counted.has(event) || typeof window.fetch !== 'function') return;
-    counted.add(event);
-    window.fetch('/api/daily-counts', {
-      method: 'POST',
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      keepalive: true,
-      body: game + ':' + event
-    }).catch(function () {});
-  }
-  countActivity('page_view');
-  function countAttributedPageView() {
-    if (!analyticsSite || typeof window.fetch !== 'function') return;
-    var params = new URLSearchParams(location.search);
-    var source = params.get('utm_source') || '';
-    var campaign = params.get('utm_campaign') || '';
-    var content = params.get('utm_content') || '';
-    if (!/^(instagram|youtube|pinterest|threads|reddit)$/.test(source) ||
-        !/^dailyfive_campaign\d{2}_\d{6}$/.test(campaign) ||
-        !/^[a-z0-9_]{1,32}$/.test(content)) return;
+  var pageSource = window.DFFunnelLabels ?
+    window.DFFunnelLabels.classify(location.search, document.referrer) : null;
+  function postCount(body) {
+    if (typeof window.fetch !== 'function') return;
     window.fetch('/api/daily-counts', {
       method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
-      headers: { 'Content-Type': 'text/plain' },
-      body: 'attributed:' + source + ':' + campaign + ':' + content
+      headers: { 'Content-Type': 'text/plain' }, body: body
     }).catch(function () {});
   }
-  countAttributedPageView();
+  function withCountLock(name, callback) {
+    if (navigator.locks) {
+      navigator.locks.request('df-count:' + name, callback).catch(function () {});
+    } else {
+      callback();
+    }
+  }
+  function countActivity(event) {
+    if (!analyticsSite || counted.has(event) || (game === 'home' && event !== 'page_view')) return;
+    counted.add(event);
+    var body = pageSource ? 'funnel:' + game + ':' + event + ':' + pageSource : game + ':' + event;
+    if (event === 'page_view') {
+      postCount(body);
+      return;
+    }
+    var marker = 'df_daily_count_' + game + '_' + event;
+    var puzzle = key(DFDailyDate.pageDate);
+    withCountLock(marker, function () {
+      if (read(marker) === puzzle) return;
+      try { localStorage.setItem(marker, puzzle); } catch (_) {}
+      // A lost response could follow a successful write. Do not retry blindly.
+      postCount(body);
+    });
+  }
+  countActivity('page_view');
   function start() {
     if (game === 'home' || completed(game) || practice) return;
     countActivity('game_start');

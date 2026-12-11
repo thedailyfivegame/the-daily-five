@@ -2,8 +2,14 @@
   "version": 2,
   "routes": [
     {
+      "src": "/__/auth/(.*)",
+      "dest": "https://thedailyfive-f7103.firebaseapp.com/__/auth/$1"
+    },
+    {
       "src": "/index.html",
-      "headers": {"Location": "/"},
+      "headers": {
+        "Location": "/"
+      },
       "status": 301
     },
     {

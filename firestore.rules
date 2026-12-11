@@ -44,6 +44,13 @@ service cloud.firestore {
       return (member() && request.resource.data.uid == request.auth.uid)
         || (guest(document) && scoreFields(kind(collection)));
     }
+    match /daily_activity_counts/{date} {
+      allow read: if request.auth != null
+        && request.auth.token.email == 'thedailyfive.game@gmail.com'
+        && request.auth.token.email_verified == true;
+      // Server-side counter writes use Admin credentials; clients cannot write.
+      allow write: if false;
+    }
     match /{collection}/{document} {
       allow read: if scoreCollection(collection);
       allow create: if scoreCollection(collection) && canSaveScore(collection, document);

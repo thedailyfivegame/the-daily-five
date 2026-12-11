@@ -8,6 +8,7 @@ test('production analytics loads only after opt-in and stops after withdrawal', 
   const source = fs.readFileSync(path.join(__dirname, '..', 'experience.js'), 'utf8');
   const code = source.split('  var analyticsSite')[1].split('  function track(name')[0];
   const scripts = [];
+  const counts = [];
   const cookies = [];
   const storage = new Map();
   const window = { addEventListener() {} };
@@ -33,7 +34,9 @@ test('production analytics loads only after opt-in and stops after withdrawal', 
     practice: false,
     location: { hostname: 'www.thedailyfive.net' },
     window, document,
-    localStorage: { setItem: (key, value) => storage.set(key, value) },
+    localStorage: { setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
+    withCountLock: (_name, count) => count(),
+    postCount: body => counts.push(body),
     read: key => storage.get(key),
     visit() {},
     trackStandaloneEntry() {}
@@ -42,8 +45,10 @@ test('production analytics loads only after opt-in and stops after withdrawal', 
   assert.equal(button['aria-pressed'], 'false');
   assert.equal(window.gtag, undefined);
   assert.deepEqual(scripts, []);
+  assert.deepEqual(counts, []);
   button.click();
   assert.equal(button['aria-pressed'], 'true');
+  assert.deepEqual(counts, ['visitor:unique_browser']);
   assert.match(scripts[0], /^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-/);
   const configuration = Array.from(window.dataLayer[1]);
   assert.equal(configuration[0], 'config');
@@ -56,4 +61,5 @@ test('production analytics loads only after opt-in and stops after withdrawal', 
   assert.ok(cookies.some(cookie => cookie.startsWith('_ga=; Max-Age=0')));
   button.click();
   assert.equal(scripts.length, 1);
+  assert.deepEqual(counts, ['visitor:unique_browser']);
 });

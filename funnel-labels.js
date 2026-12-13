@@ -18,6 +18,7 @@
     dailyfive_growth_batch01_202612: [
       'dec07_word_tulip', 'dec09_scramble_whisk', 'dec11_word_otter', 'dec12_trivia_mars'
     ],
+    dailyfive_direct_play_202612: ['dec13_word'],
     v5_playalong: ['hook_three', 'link_in_bio']
   };
   const unknown = 'unknown:untagged:unspecified';

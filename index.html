@@ -202,6 +202,12 @@
     .install-guide summary{width:fit-content;padding:10px 0;cursor:pointer;color:var(--df-muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;}
     .install-guide p + p{margin-top:8px;}
     @media(display-mode:standalone){.install-guide{display:none;}}
+    .daily-game-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;}
+    .daily-game-links .play-btn{min-height:44px;justify-content:center;text-align:center;}
+    @media(max-width:540px){
+      .daily-game-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+      .daily-game-links .play-btn:first-child{grid-column:1/-1;}
+    }
   </style>
 <link rel="stylesheet" href="/experience.css?v=20261118-support"/>
 <script defer src="/funnel-labels.js?v=1"></script>
@@ -285,6 +291,11 @@
 
 <main id="main-content">
 <section class="df-home-intro" aria-labelledby="daily-pause-title"><p class="df-eyebrow">A LITTLE CHALLENGE. A DAILY RITUAL.</p><h1 id="daily-pause-title">Make a little room for play.</h1><p>The Daily Five brings you three free daily games: a five-letter word puzzle, a word scramble and trivia. Pick a puzzle for your next break, follow your curiosity, and come back for something fresh tomorrow.</p>
+  <nav class="daily-game-links" aria-label="Free daily games">
+    <a class="play-btn" href="/play.html">Play today’s Word puzzle <span aria-hidden="true">→</span></a>
+    <a class="play-btn outline" href="/scramble.html">Play Scramble</a>
+    <a class="play-btn outline" href="/trivia.html">Play Trivia</a>
+  </nav>
   <details class="install-guide">
     <summary>Install The Daily Five</summary>
     <p><strong>iPhone guest progress:</strong> The Home Screen app can start with a separate guest profile. Your Safari coins, streak and progress may stay in Safari. Keep playing in Safari if you want to continue with that guest profile.</p>
@@ -304,7 +315,7 @@
     </div>
     <div class="status-row"><span class="dot" id="wordDot"></span><span class="status-text" id="wordStatusText">Ready to play</span></div>
     <p class="hero-body">Guess the hidden 5-letter word in six tries. A new word drops every day at midnight.</p>
-    <a class="play-btn" href="play.html">Play Now &#8594;</a>
+    <a class="play-btn" href="play.html">Play the Word puzzle &#8594;</a>
   </div>
   <div class="hero-divider"></div>
   <div class="hero-right">
@@ -313,7 +324,7 @@
     <div class="scramble-preview"><div class="sp slot"></div><div class="sp slot"></div><div class="sp slot"></div><div class="sp slot"></div><div class="sp slot"></div></div></div>
     <div class="status-row"><span class="dot" id="scrambleDot"></span><span class="status-text" id="scrambleStatusText">Ready to play</span></div>
     <p class="hero-body">Five letters, all mixed up. Tap them in the right order as fast as you can. Timer starts on first tap.</p>
-    <a class="play-btn outline" href="scramble.html">Play Now &#8594;</a>
+    <a class="play-btn outline" href="scramble.html">Play Scramble &#8594;</a>
   </div>
 </div>
 
@@ -349,7 +360,7 @@
         <span class="status-text" id="triviaStatusText">Ready to play</span>
       </div>
       <p style="font-size:14px;color:var(--ink-soft);line-height:1.6;margin-bottom:18px;">One trivia question per day. One shot to answer. Answer, learn a fun fact, and see how you did.</p>
-      <a class="play-btn" href="trivia.html" style="align-self:flex-start;">Play Now &#8594;</a>
+      <a class="play-btn" href="trivia.html" style="align-self:flex-start;">Play Trivia &#8594;</a>
     </div>
     <div class="trivia-card-divider" style="background:var(--line);width:2px;"></div>
     <div class="trivia-card-right" style="padding:28px 32px;display:flex;flex-direction:column;justify-content:center;align-items:center;">

@@ -1936,8 +1936,10 @@ function useHint(type){
   if(getCoins()<cost){toast('Not enough coins! 🪙',1500);closeHintModal();return;}
   if(type==='reveal'){
     var all=Array.from({length:COLS},function(_,i){return i;});
-    var avail=all.filter(function(i){return usedRevealPos.indexOf(i)<0;});
-    if(!avail.length){toast('No more letters to reveal!',1500);closeHintModal();return;}
+    var avail=all.filter(function(i){
+      return !usedRevealPos.includes(i) && !guesses.some(function(guess){return guess[i]===ANSWER[i];});
+    });
+    if(!avail.length){toast('You already know every position. No coins spent.',2500);closeHintModal();return;}
     var pos=avail[Math.floor(Math.random()*avail.length)];
     usedRevealPos.push(pos);
     saveHints();
@@ -2291,7 +2293,7 @@ function dismissIgPrompt(){
     <p class="coin-eyebrow">A LITTLE HELP</p><h2>A nudge in the right direction.</h2>
     <p class="hint-sub">You have <strong id="hintCoinBalance">0</strong> 🪙</p>
     <button type="button" class="hint-option" data-cost="5" onclick="chooseHint('reveal')">
-      <div class="ho-left"><div class="ho-title">🔤 Reveal a Letter</div><div class="ho-desc">Shows one correct letter in position</div></div>
+      <div class="ho-left"><div class="ho-title">🔤 Reveal a Letter</div><div class="ho-desc">Shows a correct letter in a position you haven’t found yet</div></div>
       <span class="ho-cost">5 🪙</span>
     </button>
     <button type="button" class="hint-option" data-cost="3" onclick="chooseHint('check')">
@@ -2347,7 +2349,7 @@ function dismissIgPrompt(){
   <div class="sb-panel-heading"><span class="sb-title">A LITTLE HELP</span><h2>Make your next<br>guess count.</h2><p>Spend your coins on a small nudge.</p></div>
   <button class="sb-hint-btn" data-cost="5" onclick="sbUseHint('reveal')">
     <div class="sbh-top"><span class="sbh-name">Reveal a letter</span><span class="sbh-cost">5 coins</span></div>
-    <div class="sbh-desc">See a letter in its right place</div>
+    <div class="sbh-desc">See a correct letter in a position you haven’t found yet</div>
   </button>
   <button class="sb-hint-btn" data-cost="3" onclick="sbUseHint('check')">
     <div class="sbh-top"><span class="sbh-name">Check a letter</span><span class="sbh-cost">3 coins</span></div>

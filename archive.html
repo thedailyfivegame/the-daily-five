@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Word Archive — The Daily Five</title>
-<meta name="description" content="Browse every past daily word from The Daily Five. See all previous puzzles, their dates, and the hidden answer revealed.">
+<title>Free Five-Letter Word Puzzle Archive | The Daily Five</title>
+<meta name="description" content="Play past five-letter word puzzles from The Daily Five for free. Choose a date, practise in your browser, or show answers to look up an earlier word.">
 <meta name="keywords" content="daily five archive, past words, daily word game history, five letter word archive">
 <meta property="og:title" content="Word Archive — The Daily Five">
 <meta property="og:description" content="Every past Daily Five puzzle — word, date and puzzle number.">
@@ -93,8 +93,9 @@ footer a:hover{color:#fff;}
 </nav>
 
 <div class="page-header">
-  <h1>Word Archive</h1>
-  <p>Every past Daily Five puzzle — browse previous words and practise any you missed.</p>
+  <h1>Five-Letter Word Puzzle Archive</h1>
+  <p>Practise past Daily Five puzzles for free. Choose a date and select Practice. Answers stay hidden until you choose to show them.</p>
+  <p><a href="/play.html">Play today’s word puzzle</a> · <a href="/five-letter-word-clues.html">Learn how the letter clues work</a></p>
 </div>
 
 <div class="controls">
@@ -103,6 +104,7 @@ footer a:hover{color:#fff;}
     <input type="text" id="searchInput" placeholder="Search a word…" oninput="filterWords()" autocomplete="off" spellcheck="false">
   </div>
 </div>
+<p style="text-align:center;margin:0 0 12px"><label><input type="checkbox" id="showArchiveAnswers" onchange="filterWords()"> Show archive answers</label></p>
 <div class="results-count" id="resultsCount"></div>
 
 <div class="archive-wrap">
@@ -171,13 +173,14 @@ function filterWords(){
 function loadMore(){
   var tbody = document.getElementById('archiveBody');
   var batch = _filtered.slice(_shown, _shown + PAGE_SIZE);
+  var showAnswers = document.getElementById('showArchiveAnswers').checked;
   batch.forEach(function(e){
     var tr = document.createElement('tr');
     tr.innerHTML =
       '<td class="td-num">#' + (e.day + 1) + '</td>' +
       '<td class="td-date">' + e.date + '</td>' +
-      '<td class="td-word">' + e.word + '</td>' +
-      '<td class="td-action"><a class="practice-btn" href="/play.html?practice=1&word=' + e.word.toLowerCase() + '" title="Practice ' + e.word + '">Practice</a></td>';
+      '<td class="td-word">' + (showAnswers ? e.word : 'Hidden') + '</td>' +
+      '<td class="td-action"><a class="practice-btn" href="/play.html?practice=1&word=' + e.word.toLowerCase() + '" aria-label="Practise puzzle from ' + e.date + '">Practice</a></td>';
     tbody.appendChild(tr);
   });
   _shown += batch.length;

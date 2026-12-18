@@ -202,6 +202,8 @@ main {
 .board { display: grid; grid-template-rows: repeat(6,1fr); gap: 5px; }
 .row { display: grid; grid-template-columns: repeat(5,1fr); gap: 5px; }
 .board-with-hints { display: grid; gap: 5px; }
+.letter-check-guide:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; font-size: 13px; }
+.letter-check-guide button { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
 .revealed-hints span { min-width: 0; text-align: center; font-weight: 700; }
 .revealed-hints span:not(:empty) { border: 1px dashed var(--green); border-radius: 4px; color: var(--ink); }
 
@@ -861,6 +863,7 @@ body.dark .hint-modal,body.dark .ad-modal,body.dark .coin-modal{background:#1212
     <div class="row revealed-hints" id="revealedHints" role="group" aria-label="Revealed letters" hidden style="display:none"></div>
     <div class="board" id="board" role="grid" aria-label="Daily word game board"></div>
   </div></div>
+  <div class="letter-check-guide" id="letterCheckGuide" hidden><span role="status">Tap a letter. Free if already known, 3 coins otherwise.</span><button type="button" id="cancelLetterCheckBtn">Cancel</button></div>
   <div class="keyboard" id="keyboard" role="group" aria-label="Keyboard"></div>
 <div id="hintBar"><button id="mobileCoinPill" onclick="openCoinModal()">🪙 <span id="mbCoinCount">10</span></button><button id="hintBtn" onclick="openHintModal()">💡 Choose a hint</button></div>
 </main>
@@ -1992,22 +1995,14 @@ function useHint(type){
 }
 
 function showRevealHint(pos){
-  var letter=ANSWER[pos];
-  var el=document.createElement('div');
-  el.style.cssText='position:fixed;top:28%;left:50%;transform:translateX(-50%);background:#538d4e;color:#fff;font-size:30px;font-weight:900;width:54px;height:54px;display:flex;align-items:center;justify-content:center;border-radius:6px;z-index:9000;letter-spacing:0;animation:bounceIn .35s ease;';
-  el.textContent=letter;
-  document.body.appendChild(el);
   showCoinPop('-5 🪙');
-  toast('Position '+(pos+1)+' is "'+letter+'"',2500);
-  setTimeout(function(){
-    el.style.transition='opacity .4s';el.style.opacity='0';
-    setTimeout(function(){el.remove();},400);
-  },2200);
+  toast('Position '+(pos+1)+' is "'+ANSWER[pos]+'". Look above the board.',2500);
 }
 
 function startLetterCheck(cost){
   letterCheckMode=true;letterCheckCost=cost;
-  toast('Tap a letter. Checks are free if the board already shows the answer.',2500);
+  document.getElementById('letterCheckGuide').hidden=false;
+  toast('Choose a letter on the keyboard.',1800);
   document.querySelectorAll('#keyboard [data-key]').forEach(function(k){
     k.style.outline='2px solid #f5c518';
   });
@@ -2022,9 +2017,9 @@ function doLetterCheck(letter){
     return true;
   }
   if(getCoins()<letterCheckCost){cancelLetterCheck();toast('Not enough coins.');return true;}
-  letterCheckMode=false;
-  document.querySelectorAll('#keyboard [data-key]').forEach(function(k){k.style.outline='';});
-  setCoins(getCoins()-letterCheckCost);
+  var cost=letterCheckCost;
+  cancelLetterCheck();
+  setCoins(getCoins()-cost);
   showCoinPop('-3 🪙');
   var inWord=ANSWER.indexOf(letter)>=0;
   toast('"'+letter+'" '+(inWord?'IS in':'is NOT in')+' the word '+(inWord?'🟡':'⬛'),2500);
@@ -2034,6 +2029,7 @@ function doLetterCheck(letter){
 
 function cancelLetterCheck(){
   letterCheckMode=false;letterCheckCost=0;
+  document.getElementById('letterCheckGuide').hidden=true;
   document.querySelectorAll('#keyboard [data-key]').forEach(function(k){k.style.outline='';});
 }
 function saveHints(){if(!IS_PRACTICE)S.setObj('df_hints_'+DAY,{rows:ROWS,revealed:usedRevealPos});}
@@ -2133,6 +2129,7 @@ var savedHints=IS_PRACTICE?null:S.getObj('df_hints_'+DAY,null);
 if(savedHints){usedRevealPos=Array.isArray(savedHints.revealed)?savedHints.revealed.filter(function(n){return Number.isInteger(n)&&n>=0&&n<COLS;}):[];if(savedHints.rows===7)addExtraRow(true);}
 document.addEventListener('DOMContentLoaded',initCoins,{once:true});
 
+document.getElementById('cancelLetterCheckBtn').addEventListener('click',function(){handleKey('Escape');});
 loadGame();
 renderRevealHints();
 if(gameStatus==='won'&&!IS_PRACTICE)awardDailyCoins(guesses.length);
@@ -2338,8 +2335,8 @@ function dismissIgPrompt(){
       <span class="ho-cost">5 🪙</span>
     </button>
     <button type="button" class="hint-option" data-cost="3" data-hint="check" onclick="chooseHint('check')">
-      <div class="ho-left"><div class="ho-title">💬 Check a Letter</div><div class="ho-desc">Tap any key — is it in the word?</div></div>
-      <span class="ho-cost">3 🪙</span>
+      <div class="ho-left"><div class="ho-title">💬 Check a Letter</div><div class="ho-desc">Free for letters the board has answered.</div></div>
+      <span class="ho-cost">0–3 🪙</span>
     </button>
     <button type="button" class="hint-option" data-cost="8" onclick="chooseHint('extra')">
       <div class="ho-left"><div class="ho-title">One extra guess</div><div class="ho-desc">One extra guess; this puzzle becomes unranked</div></div>
@@ -2393,8 +2390,8 @@ function dismissIgPrompt(){
     <div class="sbh-desc" data-reveal-description>Shows a correct letter in a position you haven’t found yet</div>
   </button>
   <button class="sb-hint-btn" data-cost="3" data-hint="check" onclick="sbUseHint('check')">
-    <div class="sbh-top"><span class="sbh-name">Check a letter</span><span class="sbh-cost">3 coins</span></div>
-    <div class="sbh-desc">Find out if a letter belongs</div>
+    <div class="sbh-top"><span class="sbh-name">Check a letter</span><span class="sbh-cost">0–3 coins</span></div>
+    <div class="sbh-desc">Free for letters the board has answered.</div>
   </button>
   <button class="sb-hint-btn" data-cost="8" data-hint="extra" onclick="sbUseHint('extra')">
     <div class="sbh-top"><span class="sbh-name">One extra guess</span><span class="sbh-cost">8 coins</span></div>

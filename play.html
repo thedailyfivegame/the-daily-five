@@ -201,6 +201,9 @@ main {
 }
 .board { display: grid; grid-template-rows: repeat(6,1fr); gap: 5px; }
 .row { display: grid; grid-template-columns: repeat(5,1fr); gap: 5px; }
+.board-with-hints { display: grid; gap: 5px; }
+.revealed-hints span { min-width: 0; text-align: center; font-weight: 700; }
+.revealed-hints span:not(:empty) { border: 1px dashed var(--green); border-radius: 4px; color: var(--ink); }
 
 .tile {
   width: clamp(46px, 14vw, 62px);
@@ -854,7 +857,10 @@ body.dark .hint-modal,body.dark .ad-modal,body.dark .coin-modal{background:#1212
 
 <!-- ═══ GAME ═══ -->
 <main>
-  <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Daily word game board"></div></div>
+  <div class="board-wrap"><div class="board-with-hints">
+    <div class="row revealed-hints" id="revealedHints" role="group" aria-label="Revealed letters" hidden style="display:none"></div>
+    <div class="board" id="board" role="grid" aria-label="Daily word game board"></div>
+  </div></div>
   <div class="keyboard" id="keyboard" role="group" aria-label="Keyboard"></div>
 <div id="hintBar"><button id="mobileCoinPill" onclick="openCoinModal()">🪙 <span id="mbCoinCount">10</span></button><button id="hintBtn" onclick="openHintModal()">💡 Choose a hint</button></div>
 </main>
@@ -1401,6 +1407,7 @@ function submitGuess(){
       if(s==='correct'||(s==='present'&&prev!=='correct')||(s==='absent'&&!prev)) keyState[L]=s;
     }
     paintKeys();
+    renderRevealHints();
     // Show cursor on new active row after reveal
     if(gameStatus === 'playing') updateCursor();
   }, totalReveal);
@@ -1864,8 +1871,34 @@ function renderCoinDisplay(){
   var el=document.getElementById('coinCount');if(el) el.textContent=n;
   ['sbCoinCount','mbCoinCount','coinBalance','hintCoinBalance'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=n;});
   document.querySelectorAll('.sb-hint-btn').forEach(function(b){
-    var unavailable=n<parseInt(b.dataset.cost||'99',10)||gameStatus!=='playing'||(b.dataset.hint==='extra'&&ROWS>=7);
+    var unavailable=(b.dataset.hint!=='check'&&n<parseInt(b.dataset.cost||'99',10))||gameStatus!=='playing'||(b.dataset.hint==='extra'&&ROWS>=7);
     b.classList.toggle('sb-disabled',unavailable); b.setAttribute('aria-disabled',String(unavailable));
+  });
+}
+
+function revealablePositions(){
+  return Array.from({length:COLS},function(_,i){return i;}).filter(function(i){
+    return !usedRevealPos.includes(i) && !guesses.some(function(guess){return guess[i]===ANSWER[i];});
+  });
+}
+
+function renderRevealHints(){
+  var markers=document.getElementById('revealedHints');
+  markers.replaceChildren();
+  markers.style.display=usedRevealPos.length?'grid':'none';
+  markers.hidden=!usedRevealPos.length;
+  for(var i=0;i<COLS&&usedRevealPos.length;i++){
+    var marker=document.createElement('span');
+    if(usedRevealPos.includes(i)){
+      marker.textContent=ANSWER[i];
+      marker.setAttribute('aria-label','Hint for position '+(i+1)+': '+ANSWER[i]);
+    }else{marker.setAttribute('aria-hidden','true');}
+    markers.appendChild(marker);
+  }
+  var allKnown=gameStatus==='playing'&&!revealablePositions().length;
+  document.querySelectorAll('[data-hint="reveal"]').forEach(function(button){
+    button.disabled=allKnown;
+    button.querySelector('[data-reveal-description]').textContent=allKnown?'Every position is already known.':'Shows a correct letter in a position you haven’t found yet';
   });
 }
 
@@ -1916,8 +1949,9 @@ function openHintModal(){
   var el=document.getElementById('hintCoinBalance');
   if(el) el.textContent=coins;
   document.querySelectorAll('.hint-option').forEach(function(o){
-    o.classList.toggle('disabled',coins<parseInt(o.dataset.cost,10));
+    o.classList.toggle('disabled',o.dataset.hint!=='check'&&coins<parseInt(o.dataset.cost,10));
   });
+  renderRevealHints();
   document.getElementById('hintOverlay').classList.add('open');
 }
 function closeHintModal(){document.getElementById('hintOverlay').classList.remove('open');}
@@ -1933,22 +1967,22 @@ function useHint(type){
   cancelLetterCheck();
   var costs={reveal:5,check:3,extra:8};
   var cost=costs[type];
+  if(type==='check'){
+    closeHintModal();
+    startLetterCheck(cost);
+    return;
+  }
   if(getCoins()<cost){toast('Not enough coins! 🪙',1500);closeHintModal();return;}
   if(type==='reveal'){
-    var all=Array.from({length:COLS},function(_,i){return i;});
-    var avail=all.filter(function(i){
-      return !usedRevealPos.includes(i) && !guesses.some(function(guess){return guess[i]===ANSWER[i];});
-    });
+    var avail=revealablePositions();
     if(!avail.length){toast('You already know every position. No coins spent.',2500);closeHintModal();return;}
     var pos=avail[Math.floor(Math.random()*avail.length)];
     usedRevealPos.push(pos);
     saveHints();
     setCoins(getCoins()-cost);
+    renderRevealHints();
     closeHintModal();
     showRevealHint(pos);
-  } else if(type==='check'){
-    closeHintModal();
-    startLetterCheck(cost);
   } else if(type==='extra'){
     setCoins(getCoins()-cost);
     closeHintModal();
@@ -1973,7 +2007,7 @@ function showRevealHint(pos){
 
 function startLetterCheck(cost){
   letterCheckMode=true;letterCheckCost=cost;
-  toast("Tap any key to check if it's in the word",2500);
+  toast('Tap a letter. Checks are free if the board already shows the answer.',2500);
   document.querySelectorAll('#keyboard [data-key]').forEach(function(k){
     k.style.outline='2px solid #f5c518';
   });
@@ -1981,6 +2015,12 @@ function startLetterCheck(cost){
 
 function doLetterCheck(letter){
   if(!letterCheckMode) return false;
+  if(guesses.some(function(guess){return guess.includes(letter);}) ||
+     usedRevealPos.some(function(i){return ANSWER[i]===letter;})){
+    cancelLetterCheck();
+    toast('"'+letter+'" '+(ANSWER.includes(letter)?'is in':'is not in')+' the word. No coins spent.',2500);
+    return true;
+  }
   if(getCoins()<letterCheckCost){cancelLetterCheck();toast('Not enough coins.');return true;}
   letterCheckMode=false;
   document.querySelectorAll('#keyboard [data-key]').forEach(function(k){k.style.outline='';});
@@ -2094,6 +2134,7 @@ if(savedHints){usedRevealPos=Array.isArray(savedHints.revealed)?savedHints.revea
 document.addEventListener('DOMContentLoaded',initCoins,{once:true});
 
 loadGame();
+renderRevealHints();
 if(gameStatus==='won'&&!IS_PRACTICE)awardDailyCoins(guesses.length);
 renderCurrent();
 // Cross-device sync: if logged in and haven't played today, check Firestore
@@ -2292,11 +2333,11 @@ function dismissIgPrompt(){
     <button class="close-modal-btn" aria-label="Close" onclick="closeHintModal()">&times;</button>
     <p class="coin-eyebrow">A LITTLE HELP</p><h2>A nudge in the right direction.</h2>
     <p class="hint-sub">You have <strong id="hintCoinBalance">0</strong> 🪙</p>
-    <button type="button" class="hint-option" data-cost="5" onclick="chooseHint('reveal')">
-      <div class="ho-left"><div class="ho-title">🔤 Reveal a Letter</div><div class="ho-desc">Shows a correct letter in a position you haven’t found yet</div></div>
+    <button type="button" class="hint-option" data-cost="5" data-hint="reveal" onclick="chooseHint('reveal')">
+      <div class="ho-left"><div class="ho-title">🔤 Reveal a Letter</div><div class="ho-desc" data-reveal-description>Shows a correct letter in a position you haven’t found yet</div></div>
       <span class="ho-cost">5 🪙</span>
     </button>
-    <button type="button" class="hint-option" data-cost="3" onclick="chooseHint('check')">
+    <button type="button" class="hint-option" data-cost="3" data-hint="check" onclick="chooseHint('check')">
       <div class="ho-left"><div class="ho-title">💬 Check a Letter</div><div class="ho-desc">Tap any key — is it in the word?</div></div>
       <span class="ho-cost">3 🪙</span>
     </button>
@@ -2347,11 +2388,11 @@ function dismissIgPrompt(){
     </div>
   </div>
   <div class="sb-panel-heading"><span class="sb-title">A LITTLE HELP</span><h2>Make your next<br>guess count.</h2><p>Spend your coins on a small nudge.</p></div>
-  <button class="sb-hint-btn" data-cost="5" onclick="sbUseHint('reveal')">
+  <button class="sb-hint-btn" data-cost="5" data-hint="reveal" onclick="sbUseHint('reveal')">
     <div class="sbh-top"><span class="sbh-name">Reveal a letter</span><span class="sbh-cost">5 coins</span></div>
-    <div class="sbh-desc">See a correct letter in a position you haven’t found yet</div>
+    <div class="sbh-desc" data-reveal-description>Shows a correct letter in a position you haven’t found yet</div>
   </button>
-  <button class="sb-hint-btn" data-cost="3" onclick="sbUseHint('check')">
+  <button class="sb-hint-btn" data-cost="3" data-hint="check" onclick="sbUseHint('check')">
     <div class="sbh-top"><span class="sbh-name">Check a letter</span><span class="sbh-cost">3 coins</span></div>
     <div class="sbh-desc">Find out if a letter belongs</div>
   </button>

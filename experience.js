@@ -244,6 +244,7 @@
       '<p class="df-tomorrow"><strong>See you tomorrow.</strong> A fresh challenge arrives at midnight in your device’s time zone. Keep your daily ritual going.</p>' +
       '<p>' + (remaining.length ? 'Keep the good part of your break going. No sign-up needed.' : 'Share a spoiler-free result with a friend, then come back tomorrow.') + '</p>' +
       '<div class="df-next-links">' + remaining.map(function (g) { return '<a class="df-next-link" href="' + g.url + '"><strong>' + g.label + ' →</strong><span>' + g.detail + '</span></a>'; }).join('') + '</div>' +
+      '<a class="df-next-link" data-printable-sample href="https://sunshine5737.gumroad.com/l/wwnnef?utm_source=thedailyfive&amp;utm_medium=referral&amp;utm_campaign=printable_sample&amp;utm_content=' + game + '_result" target="_blank" rel="noopener"><strong>Print 5 free puzzles ↗</strong><span>Three anagrams, a word ladder and a logic puzzle with answers. Enter 0 on Gumroad to get the PDF.</span></a>' +
       (game === 'word' ? '' : '<p class="df-reset">Fresh puzzles in <strong data-df-countdown></strong><br><small>Resets at midnight in your device’s time zone.</small></p>') +
       '<div class="df-support" data-support-placement="post_game"><strong>Enjoyed your daily pause?</strong><p>I’m Sunny, the maker of The Daily Five. An optional coffee helps me keep the website running and improve the daily puzzles.</p><a class="df-support-cta" href="https://ko-fi.com/thedailyfive" target="_blank" rel="noopener">Buy Sunny a coffee ↗</a><small>Opens Ko-fi · One-time tips available<br>Always optional. All games stay free.</small></div>';
     countdown();
@@ -352,6 +353,7 @@
     var link = e.target.closest('a');
     if (link) {
       var href = link.getAttribute('href') || '';
+      if (link.hasAttribute('data-printable-sample')) track('printable_sample_click', { placement: 'post_game' });
       if (/^(\/?)(play|scramble|trivia)\.html/.test(href)) track('game_select', { destination_game: /scramble/.test(href) ? 'scramble' : /trivia/.test(href) ? 'trivia' : 'word', placement: link.closest('#df-next') ? 'post_game' : 'page' });
     }
   }, true);

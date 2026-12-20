@@ -51,4 +51,11 @@ test('the counter validates events and atomically increments total and allowed s
     'funnel.word_game_complete.youtube__dailyfive_campaign03_202612__dec03_seven_seconds'
   ]);
 
+  for (const pair of ['word:home_select','scramble:home_select','trivia:home_select','word:first_guess']) {
+    assert.equal((await handle(request('funnel:' + pair + ':' + suffix))).status, 204);
+    assert.equal(writes.at(-1).writes[0].transform.fieldTransforms[0].fieldPath, pair.replace(':','_'));
+  }
+  for (const pair of ['home:home_select','scramble:first_guess','trivia:first_guess']) {
+    assert.equal((await handle(request('funnel:' + pair + ':' + suffix))).status, 400);
+  }
 });

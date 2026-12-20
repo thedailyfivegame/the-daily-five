@@ -41,6 +41,8 @@ test('legacy balances and credits survive a spend and a later game credit', () =
 
 test('actual hint handlers charge 3, 5 and 8, and cancelled checks cost zero', () => {
   const {scope, run} = fixture([['tdf_coins_v1', '30']]);
+  run(player.slice(player.indexOf('function revealablePositions'), player.indexOf('function renderRevealHints')));
+  Object.assign(scope, {guesses: [], usedRevealPos: [], renderRevealHints() {}});
   run(player.slice(player.indexOf('function chooseHint'), player.indexOf('function saveHints')));
   Object.assign(scope, {closeHintModal() {}, showRevealHint() {}, saveHints() {}, showCoinPop() {},
     addExtraRow() { scope.ROWS++; }});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
-<title>Guess Today’s 5-Letter Word | The Daily Five</title>
+<title>Daily 5-Letter Word Game – Guess in Six Tries | The Daily Five</title>
 <meta name="description" content="Guess today’s five-letter word in six tries. Use letter clues, build a daily streak and share your result. Play free in your browser without signing up."/>
 <meta property="og:title" content="Guess Today’s 5-Letter Word | The Daily Five"/>
 <meta property="og:description" content="Guess today’s five-letter word in six tries. Use letter clues, build a daily streak and share your result. Play free in your browser without signing up."/>
@@ -824,8 +824,8 @@ body.dark .hint-modal,body.dark .ad-modal,body.dark .coin-modal{background:#1212
 .sb-earn-section,.watch-ad-btn,.coin-ad-btn,.earn-row-ad,#adBanner{display:none!important;}
 </style>
 <link rel="stylesheet" href="/experience.css?v=20261118-support"/>
-<script defer src="/funnel-labels.js?v=1"></script>
-<script defer src="/experience.js?v=20261205-funnel"></script>
+<script defer src="/funnel-labels.js?v=2"></script>
+<script defer src="/experience.js?v=20261220-journey"></script>
   <link rel="icon" href="/favicon.ico" sizes="any"/>
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png"/>
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
@@ -1380,6 +1380,7 @@ function submitGuess(){
   var rowIdx=guesses.length;
   var row=boardEl.children[rowIdx];
   guesses.push(guess);
+  if (guesses.length === 1) window.dispatchEvent(new CustomEvent('df:valid-guess'));
   current='';
 
   // Remove cursor before revealing

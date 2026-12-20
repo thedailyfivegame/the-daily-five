@@ -84,13 +84,14 @@
     <section class="section">
       <div class="section-head"><h2>Marketing funnel</h2><small>India Standard Time · aggregate events</small></div>
       <p class="note"><label for="funnelPeriod">Reporting period</label> <select id="funnelPeriod"></select> <span id="funnelCoverage"></span></p>
+      <p class="note" id="returnSummary"></p>
       <h3>Gameplay by game</h3>
-      <div class="table-wrap"><table><thead><tr><th>Game</th><th class="num">Page views</th><th class="num">Starts</th><th class="num">Completions</th><th class="num">Completions ÷ starts</th></tr></thead><tbody id="gameFunnelRows"></tbody></table></div>
-      <p class="note">These are aggregate event counts. The ratio compares events in the selected period. Starts and completions can fall on different days, and collection gaps can affect either count.</p>
+      <div class="table-wrap"><table><thead><tr><th>Game</th><th class="num">Page views</th><th class="num">Starts</th><th class="num">Completions</th><th class="num">Home selections</th><th class="num">First valid Word guesses</th><th class="num">Completions ÷ starts</th></tr></thead><tbody id="gameFunnelRows"></tbody></table></div>
+      <p class="note">Home selections count clicks from the homepage. Direct arrivals skip this step. Word starts on the first letter. The first valid guess counts once per puzzle per browser. Both new columns began on 20 December 2026. A dash means no recorded event or no coverage. The ratio compares events in the selected period. Starts and completions can fall on different days, and collection gaps can affect either count.</p>
       <h3>Traffic source, campaign and creative</h3>
       <p class="note" id="attributionCoverage"></p>
-      <div class="table-wrap"><table><thead><tr><th>Source</th><th>Campaign</th><th>Creative</th><th>Page or game</th><th class="num">Page views</th><th class="num">Starts</th><th class="num">Completions</th></tr></thead><tbody id="attributionRows"></tbody></table></div>
-      <p class="note">Source comes from an approved UTM label or a recognized referring site on the page where the event happened. Unknown/direct includes unrecognized or missing sources and internal navigation. Gameplay on a later page or visit cannot be linked back to the original campaign. Page views include reloads. Network or browser restrictions can leave events unrecorded. These totals measure website activity independently of GA4 and social platform impressions.</p>
+      <div class="table-wrap"><table><thead><tr><th>Source</th><th>Campaign</th><th>Creative</th><th>Page or game</th><th class="num">Page views</th><th class="num">Starts</th><th class="num">Completions</th><th class="num">Home selections</th><th class="num">First valid Word guesses</th></tr></thead><tbody id="attributionRows"></tbody></table></div>
+      <p class="note">Approved campaign labels and recognized sources can follow clicks between the homepage and games from 20 December 2026. Unknown/direct includes missing sources and older internal visits. Copied links can carry labels. Counts do not identify individual players. Page views include reloads. Network or browser restrictions can leave events unrecorded. These totals measure website activity independently of GA4 and social platform impressions.</p>
       <details><summary>Earlier tagged-link page views · last 30 days</summary>
         <div class="table-wrap"><table><thead><tr><th>Source</th><th>Campaign</th><th>Creative</th><th class="num">Page views</th></tr></thead><tbody id="legacyAttributionRows"></tbody></table></div>
       </details>
@@ -110,7 +111,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="/funnel-labels.js?v=1"></script>
+<script src="/funnel-labels.js?v=2"></script>
 <script>
 (function(){
   'use strict';
@@ -145,7 +146,7 @@
   var periodPicker=document.getElementById('funnelPeriod');
   var funnelPeriods=[], funnelRecords=[];
   var pages={home:'Homepage',word:'Word',scramble:'Scramble',trivia:'Trivia'};
-  var actions=['page_view','game_start','game_complete'];
+  var actions=['page_view','game_start','game_complete','home_select','first_guess'];
   function appendRow(parent,values,numericFrom){
     var row=document.createElement('tr');
     values.forEach(function(value,i){
@@ -162,11 +163,17 @@
     var actual=rangeCoverage(records,period.start,period.end);
     document.getElementById('funnelCoverage').textContent=actual.found+'/'+actual.expected+' days recorded'+
       (actual.found===actual.expected?'':' · Some dates are missing.');
+    var returning=0, first=0;
+    records.forEach(function(r){
+      returning+=n(r.data,'optin_returning_browsers');
+      first+=n(r.data,'optin_unique_browsers');
+    });
+    document.getElementById('returnSummary').textContent='Opt-in activity · '+fmt(returning)+' returning and '+fmt(first)+' first-time browser visits (one per browser per day). A browser can appear on multiple days. This sample cannot measure overall retention.';
     var gameplay=document.getElementById('gameFunnelRows'), attribution=document.getElementById('attributionRows');
     gameplay.replaceChildren();attribution.replaceChildren();
-    var classified=[0,0,0], overall=[0,0,0], groups=new Map();
+    var classified=[0,0,0,0,0], overall=[0,0,0,0,0], groups=new Map();
     Object.entries(pages).forEach(function(entry){
-      var page=entry[0], title=entry[1], totals=[0,0,0];
+      var page=entry[0], title=entry[1], totals=[0,0,0,0,0];
       actions.forEach(function(action,i){
         var field=page+'_'+action;
         records.forEach(function(r){
@@ -176,7 +183,7 @@
             var labels=bucket.split('__');
             if(labels.length!==3||!window.DFFunnelLabels.allowed.apply(null,labels))return;
             var value=n(buckets,bucket), id=page+'|'+bucket;
-            if(!groups.has(id))groups.set(id,{title:title,labels:labels,counts:[0,0,0]});
+            if(!groups.has(id))groups.set(id,{title:title,labels:labels,counts:[0,0,0,0,0]});
             groups.get(id).counts[i]+=value;
             classified[i]+=value;
           });
@@ -185,7 +192,7 @@
       });
       if(page!=='home'){
         var ratio=totals[1]?(100*totals[2]/totals[1]).toFixed(1)+'%':'—';
-        appendRow(gameplay,[title].concat(totals.map(function(value){return records.length?fmt(value):'—';}),ratio),1);
+        appendRow(gameplay,[title].concat(totals.map(function(value,i){return records.length && (i!==4 || page==='word') && (i<3 || value)?fmt(value):'—';}),ratio),1);
       }
     });
     var coverage=['page views','starts','completions'].map(function(label,i){
@@ -193,13 +200,13 @@
     });
     document.getElementById('attributionCoverage').textContent='Source field recorded for '+coverage.join(', ')+
       '. This includes Unknown/direct. Older or cached collectors may have recorded totals only.';
-    if(!groups.size)appendRow(attribution,['—','—','—','No source breakdown for this period','—','—','—'],4);
+    if(!groups.size)appendRow(attribution,['—','—','—','No source breakdown for this period','—','—','—','—','—'],4);
     Array.from(groups.values()).sort(function(a,b){
       return b.counts[0]-a.counts[0]||b.counts[1]-a.counts[1]||b.counts[2]-a.counts[2];
     }).forEach(function(group){
       var labels=group.labels;
       appendRow(attribution,[labels[0]==='unknown'?'Unknown/direct':labels[0],labels[1],labels[2],group.title]
-        .concat(group.counts.map(fmt)),4);
+        .concat(group.counts.map(function(v,i){return i>=3&&!v?'—':fmt(v);})),4);
     });
   }
   periodPicker.addEventListener('change',renderFunnel);

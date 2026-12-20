@@ -10,7 +10,7 @@
   var key = DFDailyDate.key;
   var day = DFDailyDate.index;
   if (!practice) DFDailyDate.reloadAtMidnight();
-  var analyticsSite = !practice && /^(www\.)?thedailyfive\.net$/.test(location.hostname);
+  var analyticsSite = location.hash !== "#df-qa" && !practice && /^(www\.)?thedailyfive\.net$/.test(location.hostname);
   var analyticsChoiceKey = 'df_optional_analytics';
   var measurementId = 'G-RX9TN7SJVP';
   var disabledKey = 'ga-disable-' + measurementId;
@@ -295,7 +295,7 @@
   }
   var counted = new Set();
   var pageSource = window.DFFunnelLabels ?
-    window.DFFunnelLabels.classify(location.search, document.referrer) : null;
+    window.DFFunnelLabels.resolve(location.search, document.referrer, location.hash) : null;
   function postCount(body) {
     if (typeof window.fetch !== 'function') return;
     window.fetch('/api/daily-counts', {
@@ -347,6 +347,32 @@
       sessionStorage.setItem('df_standalone_entry', '1');
     } catch (_) {}
     if (!seenStandaloneEntry) track('pwa_standalone_entry');
+  }
+  // Decorate only ordinary game/home links, including dynamically rendered next games.
+  if (window.DFFunnelLabels && !practice) {
+    function navigate(event) {
+      var link = event.target.closest('a[href]');
+      if (!link || link.hasAttribute('download') || event.defaultPrevented) return;
+      var target = window.DFFunnelLabels.route(link.href, location.origin, pageSource, location.hash === '#df-qa');
+      if (!target) return;
+      var original = link.getAttribute('href');
+      link.href = target.href;
+      // Keep the original relative link for status refreshes on back navigation.
+      function restore() {
+        if (link.href === target.href) link.setAttribute('href', original);
+        window.removeEventListener('pageshow', restore, true);
+      }
+      window.addEventListener('pageshow', restore, true);
+      setTimeout(restore, 0);
+      if (analyticsSite && game === 'home' && target.game !== 'home') {
+        postCount('funnel:' + target.game + ':home_select:' + pageSource);
+      }
+    }
+    document.addEventListener('click', navigate, true);
+    document.addEventListener('auxclick', function(e) { if (e.button === 1) navigate(e); }, true);
+    if (game === 'word') window.addEventListener('df:valid-guess', function() {
+      countActivity('first_guess');
+    });
   }
   mountAnalyticsChoice();
   document.addEventListener('click', function (e) {

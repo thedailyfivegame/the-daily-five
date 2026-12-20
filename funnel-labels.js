@@ -48,7 +48,24 @@
     return unknown;
   }
 
-  const labels = { allowed, classify };
+  // A public label travels only with the internal link. No session or visitor key.
+  function resolve(search, referrer, hash) {
+    const direct = classify(search, referrer);
+    if (direct !== unknown || !hash || !hash.startsWith('#df=')) return direct;
+    const parts = hash.slice(4).split(':');
+    return parts.length === 3 && allowed(...parts) ? parts.join(':') : unknown;
+  }
+
+  function route(link, origin, source, qa) {
+    const url = new URL(link, origin);
+    if (url.origin !== origin || url.search || (url.hash && !url.hash.startsWith('#df='))) return null;
+    const game = ({'/play.html':'word','/scramble.html':'scramble','/trivia.html':'trivia','/':'home','/index.html':'home'})[url.pathname];
+    if (!game) return null;
+    url.hash = qa ? 'df-qa' : source === unknown ? '' : 'df=' + source;
+    return {game, href:url.href};
+  }
+
+  const labels = { allowed, classify, resolve, route };
   if (typeof module === 'object' && module.exports) module.exports = labels;
   else root.DFFunnelLabels = labels;
 })(globalThis);

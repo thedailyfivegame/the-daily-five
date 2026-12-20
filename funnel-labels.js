@@ -2,6 +2,9 @@
 (function (root) {
   'use strict';
   const domains = {
+    social: [],
+    dailyguessinggames: ['dailyguessinggames.com'],
+    dailygamestoplay: ['dailygamestoplay.com'],
     google: ['google.com', 'google.co.in', 'google.co.uk'],
     youtube: ['youtube.com', 'youtu.be'],
     instagram: ['instagram.com'],
@@ -18,7 +21,7 @@
     dailyfive_growth_batch01_202612: [
       'dec07_word_tulip', 'dec09_scramble_whisk', 'dec11_word_otter', 'dec12_trivia_mars'
     ],
-    dailyfive_direct_play_202612: ['dec13_word'],
+    dailyfive_direct_play_202612: ['dec13_word', 'dec21_word', 'dec22_scramble', 'dec23_trivia', 'dec24_word', 'dec25_scramble', 'dec26_trivia', 'dec27_word'],
     v5_playalong: ['hook_three', 'link_in_bio']
   };
   const unknown = 'unknown:untagged:unspecified';
@@ -31,6 +34,13 @@
 
   function classify(search, referrer) {
     const query = new URLSearchParams(search);
+    const short = query.get('p');
+    if (/^d2[1-7]$/.test(short)) {
+      const creative = campaigns.dailyfive_direct_play_202612[Number(short.slice(1)) - 20];
+      const referring = classify('', referrer).split(':')[0];
+      const channel = ['youtube','instagram'].includes(referring) ? referring : 'social';
+      return channel + ':dailyfive_direct_play_202612:' + creative;
+    }
     const taggedSource = query.get('utm_source');
     const source = taggedSource === 'ig' ? 'instagram' : taggedSource === 'yt' ? 'youtube' : taggedSource;
     const campaign = query.get('utm_campaign');

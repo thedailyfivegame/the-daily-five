@@ -122,3 +122,20 @@ test('home click, first valid guess and completion carry one label, QA stays sil
       .map(e=>'funnel:'+e+':'+source));
   }
 });
+
+test('short links reach the matching game and never assume a specific network', () => {
+  const routes = require('../vercel.json').routes;
+  ['word','scramble','trivia','word','scramble','trivia','word'].forEach((game,i)=>{
+    const day = 21+i;
+    const route = routes.find(r => new RegExp('^'+r.src+'$').test('/d'+day));
+    assert.equal(route.status,302);
+    assert.equal(route.headers.Location,'/'+(game==='word'?'play':game)+'.html?p=d'+day);
+    for(const source of ['youtube','instagram','social']){
+      const label=labels.classify('?p=d'+day,source==='social'?'':'https://www.'+source+'.com/');
+      assert.equal(label,source+':dailyfive_direct_play_202612:dec'+day+'_'+game);
+      assert.ok(labels.allowed(...label.split(':')));
+    }
+  });
+  assert.equal(labels.classify('?p=d28',''),'unknown:untagged:unspecified');
+  assert.equal(labels.classify('','https://www.dailyguessinggames.com/'),'dailyguessinggames:untagged:unspecified');
+});

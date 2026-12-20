@@ -1,6 +1,13 @@
 {
   "version": 2,
   "routes": [
+    {"src":"/d21/?","headers":{"Location":"/play.html?p=d21"},"status":302},
+    {"src":"/d22/?","headers":{"Location":"/scramble.html?p=d22"},"status":302},
+    {"src":"/d23/?","headers":{"Location":"/trivia.html?p=d23"},"status":302},
+    {"src":"/d24/?","headers":{"Location":"/play.html?p=d24"},"status":302},
+    {"src":"/d25/?","headers":{"Location":"/scramble.html?p=d25"},"status":302},
+    {"src":"/d26/?","headers":{"Location":"/trivia.html?p=d26"},"status":302},
+    {"src":"/d27/?","headers":{"Location":"/play.html?p=d27"},"status":302},
     {
       "src": "/__/auth/(.*)",
       "dest": "https://thedailyfive-f7103.firebaseapp.com/__/auth/$1"
